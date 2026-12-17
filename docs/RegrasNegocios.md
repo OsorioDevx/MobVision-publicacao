@@ -1,0 +1,58 @@
+# Regras de negócio
+
+O MobVision investiga se uma foto traz indícios de que um objeto ocupa a região de uma rampa de acessibilidade. O resultado ajuda a sinalizar uma possível obstrução para revisão.
+
+## RN01 — Região monitorada
+
+A pessoa que executa a análise informa um retângulo em pixels da imagem original. A origem da imagem fica no canto superior esquerdo. `x` e `y` indicam esse canto no retângulo, e `largura` e `altura` indicam suas dimensões. As dimensões devem ser positivas e o retângulo inteiro deve caber na imagem. Uma região pode coincidir com a borda da imagem.
+
+## RN02 — Detecção de objetos
+
+Cada detecção tem categoria, confiança entre 0 e 1 e uma caixa delimitadora em coordenadas da imagem original. O detector fornece essas informações para o núcleo de negócio.
+
+## RN03 — Confiança mínima
+
+A análise descarta as detecções cuja confiança fica abaixo do limite configurado. O valor experimental é `0,50` (50%). Uma detecção com exatamente 50% passa pelo filtro padrão.
+
+## RN04 — Objetos relevantes
+
+A lista padrão inclui carro, motocicleta, caminhão, ônibus e bicicleta. A configuração pode incluir outras categorias disponíveis no modelo. Os rótulos dessas cinco categorias no COCO são `car`, `motorcycle`, `truck`, `bus` e `bicycle`. Pessoas e cadeiras de rodas ficam fora da lista padrão de possíveis obstáculos. O COCO oferece a classe `person` e não tem classe própria para cadeira de rodas. [Lista de categorias COCO](https://docs.ultralytics.com/datasets/detect/coco/#dataset-yaml)
+
+## RN05 — Cobertura da região monitorada
+
+Divida a área da interseção entre a caixa do objeto e a região monitorada pela área da região monitorada. Se a região tem `1.000 px²` e a interseção tem `350 px²`, a cobertura é de 35%. Caixas sem interseção ou que só encostam na borda têm cobertura zero.
+
+O IoU divide a interseção pela área da união dos dois retângulos. Para a regra da rampa, interessa a fração da região monitorada coberta na foto. A caixa pode incluir espaço vazio, e a perspectiva pode fazer um veículo atrás da rampa parecer estar sobre ela.
+
+## RN06 — Possível obstrução
+
+Uma detecção pode indicar uma possível obstrução quando a categoria é relevante, a confiança atinge o limite e a cobertura é maior ou igual ao limite configurado. O valor inicial de cobertura é `0,20` (20%). Os dois limites são experimentais e carecem de validação científica ou legal.
+
+## RN07 — Resultado
+
+| Estado | Quando usar |
+| --- | --- |
+| `LIVRE` | A análise é válida e nenhuma detecção atende a todos os critérios. |
+| `POSSIVEL_OBSTRUCAO` | Ao menos uma detecção atende a todos os critérios. |
+| `INDETERMINADO` | A análise não pôde produzir um resultado válido. |
+
+Uma análise válida pode retornar zero detecções. `LIVRE` descreve o que a análise encontrou na foto. A acessibilidade real depende das condições do local.
+
+## RN08 — Falhas de processamento
+
+Imagem inválida, região fora dos limites, modelo indisponível e falha de inferência resultam em `INDETERMINADO`, com uma mensagem que indique a causa. Assim, uma falha fica distinta de uma análise válida que retorna zero detecções.
+
+## Exemplos para a implementação
+
+| Cenário com os limites padrão | Resultado esperado |
+| --- | --- |
+| Carro com 92% de confiança e 35% de cobertura | `POSSIVEL_OBSTRUCAO` |
+| Carro com 50% de confiança e 20% de cobertura | `POSSIVEL_OBSTRUCAO` |
+| Carro com 49% de confiança e 35% de cobertura | `LIVRE` |
+| Carro com 92% de confiança e 19% de cobertura | `LIVRE` |
+| Pessoa dentro da região, sem outras detecções relevantes | `LIVRE` |
+| Região excede a borda da imagem ou a inferência falha | `INDETERMINADO` |
+
+## Histórico
+
+- 17/12/2026 · A fundação registra as regras RN01 a RN08 e os limites experimentais. A implementação e a validação em testes estão previstas para as próximas etapas.
