@@ -61,3 +61,13 @@
 **Decisão.** `mvn package` configura a classe `Main` no manifesto do JAR e reúne as dependências em `target/lib`. `OpcoesTerminal` lê a região e os critérios. O núcleo devolve a lista de detecções e os objetos sinalizados em uma única análise para o terminal e a anotação compartilharem os mesmos dados. Quando recebe `--saida`, o OpenCV desenha em uma cópia e a grava em um arquivo novo. O código de saída distingue falha de análise de falha na gravação. [Maven Dependency Plugin](https://maven.apache.org/plugins-archives/maven-dependency-plugin-3.9.0/copy-dependencies-mojo.html) · [OpenCV 4.9 para Java](https://docs.opencv.org/4.9.0/javadoc/org/opencv/imgcodecs/Imgcodecs.html)
 
 **Vantagens e limites.** A execução usa `java -jar` sem depender do IntelliJ ou de um framework de terminal. O JAR precisa ficar junto à pasta `lib`. As caixas e a região são identificadas com rótulos e contornos. A saída aceita PNG e JPEG e exige um caminho novo.
+
+## 07 — Demonstração com uma rampa real
+
+**Problema.** A demonstração precisa ser reproduzível, ter uma rampa visível e permitir o compartilhamento da foto e da versão anotada.
+
+**Alternativas.** Reutilizar a foto do ônibus usada no teste técnico ou adotar uma foto licenciada de uma rampa e manter o exemplo do ônibus para o teste de inferência.
+
+**Decisão.** Usar a foto CC0 de Winooski com a rampa em primeiro plano. O exemplo inclui a cópia da foto em 1360 × 1024 px, sem metadados da câmera e com as placas visíveis mascaradas. A versão anotada vem da execução do próprio MobVision. O desenho reserva espaço para os rótulos e dá prioridade ao da região e aos dos objetos sinalizados. [Foto original de Ezekielf](https://commons.wikimedia.org/wiki/File:Sidewalk_ramp_to_flush_curb_with_flat_tactile_paving_in_Winooski_VT.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br)
+
+**Vantagens e limites.** O exemplo mostra por que a área monitorada importa mesmo com veículos visíveis. O teste do ônibus exercita separadamente o caminho que sinaliza uma possível obstrução. Em imagens com muitos objetos próximos, o espaço disponível pode limitar quantos rótulos cabem sem sobreposição.

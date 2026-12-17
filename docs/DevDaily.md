@@ -36,3 +36,12 @@
 - A validação releu o PNG gerado, confirmou os 4032 × 3024 px originais e conferiu as marcações nas coordenadas esperadas. Tentativas de gravar sobre a foto original ou sobre o PNG já criado retornaram código `3` e preservaram os arquivos. Região fora da imagem, imagem ausente ou inválida e modelo ausente retornaram `INDETERMINADO` com código `2`.
 - `mvn test` passou com 42 casos. `mvn -Pmodelo-real verify` passou com os mesmos 42 casos unitários e um teste real em CPU.
 - Após autorização, a próxima etapa vai revisar o projeto para o GitHub e preparar uma demonstração com uma foto adequada de rampa.
+
+## 17/12/2026 Etapa 5 · Revisão e demonstração
+
+- A execução pelo terminal foi enviada para a `main` do repositório privado no GitHub.
+- A revisão conferiu o empacotamento, os testes, o `.gitignore` e a árvore de dependências Maven. O JAR usa ONNX Runtime 1.24.3 e OpenCV do OpenPnP 4.9.0-0 na execução. O JUnit Jupiter 5.14.5 e suas dependências ficam no escopo de teste. As licenças estão registradas nas decisões técnicas e no guia do modelo. A escolha da licença do código depende do autor antes da publicação pública.
+- A foto CC0 de Ezekielf foi selecionada porque a rampa está em primeiro plano e há veículos ao fundo. O exemplo foi redimensionado, teve seus metadados removidos e recebeu máscaras nas placas visíveis antes da análise. [Foto original no Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sidewalk_ramp_to_flush_curb_with_flat_tactile_paving_in_Winooski_VT.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br)
+- Na primeira imagem anotada, os rótulos dos carros ficaram sobrepostos no topo. O desenho passou a reservar o espaço dos rótulos já aplicados. A segunda execução na versão preparada mostrou dois carros fora da região `(215, 192, 1000, 325)` e retornou `LIVRE`. O README apresenta as duas versões da foto e o comando de reprodução.
+- Uma cópia limpa do código compilou com o JDK 21 e executou os 42 casos unitários e o teste de inferência com o ônibus. A demonstração da rampa foi gerada com o JAR produzido nessa revisão.
+- Depois de autorização, a Etapa 6 poderá avaliar a seleção visual da região ou o processamento de vídeo.
