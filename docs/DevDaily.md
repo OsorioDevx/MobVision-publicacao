@@ -17,3 +17,12 @@
 - Os critérios padrão são 50% de confiança e 20% de cobertura, com as cinco categorias de veículos do COCO. Os testes verificam os valores exatos nos limites, os critérios personalizados e a necessidade de haver interseção de área positiva quando a cobertura mínima é zero.
 - `mvn test` terminou com `BUILD SUCCESS` no JDK 21.0.12.1 e no Maven 3.9.16. O Surefire executou 32 casos, com zero falhas, erros ou testes ignorados.
 - Após autorização, o próximo passo é preparar o modelo em ONNX, verificar seus tensores e conectar o detector real ao núcleo.
+
+## 17/12/2026 Etapa 3 · Integração com YOLO11n
+
+- O núcleo da Etapa 2 foi enviado para a `main` do repositório privado no GitHub.
+- Os pesos oficiais do YOLO11n foram exportados com Ultralytics 8.3.228, PyTorch 2.7.1 CPU e ONNX 1.19.1, em opset 17. Uma sessão do ONNX Runtime confirmou os tensores FP32 `images [1, 3, 640, 640]` e `output0 [1, 84, 8400]`. A distribuição Java reportou apenas o provedor `CPU`.
+- O OpenCV preparou a imagem sem deformá-la. Os testes de transformação mostraram que, ao voltar para a imagem original, é preciso descontar as margens e usar as dimensões efetivas após o arredondamento. O teste de pós-processamento também verificou que a NMS mantém a caixa mais confiante quando há duplicatas da mesma classe.
+- Na foto licenciada de 4032 × 3024 px, o teste real detectou `bus` com 91,46% de confiança. A caixa em pixels foi `(2, 626, 2412, 1561)`, compatível com a referência visual. Uma região de teste escolhida dentro da caixa teve 100% de cobertura e produziu `POSSIVEL_OBSTRUCAO`. A região foi definida para verificar o fluxo técnico.
+- `mvn test` passou com 37 casos. `mvn -Pmodelo-real verify` passou com os mesmos 37 casos unitários e um teste real em CPU. O modelo e a foto de validação ficam ignorados pelo Git.
+- Após autorização, a próxima etapa vai adicionar os argumentos do terminal, mensagens de resultado e saída com anotações sob solicitação.

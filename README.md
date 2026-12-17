@@ -4,11 +4,11 @@
 
 Uma rampa ajuda a tornar a cidade mais acessível. Um veículo parado sobre ela pode interromper o caminho. O MobVision nasce para explorar como a visão computacional pode sinalizar esse tipo de situação em uma foto.
 
-**Estado do projeto** · Núcleo de análise implementado e testado com detecções simuladas. A análise de fotos reais começa com a integração do YOLO.
+**Estado do projeto** · O núcleo já analisa detecções reais do YOLO11n em CPU. A interface de terminal e a imagem anotada entram na próxima etapa.
 
 ## Como vai funcionar
 
-Você fornece uma foto e delimita, em pixels, o retângulo que representa a rampa. O OpenCV prepara a imagem e o ONNX Runtime executa o modelo YOLO na CPU. O modelo aponta objetos e suas posições. O código Java compara essas posições com a região monitorada e aplica as regras de confiança, categoria e sobreposição. O resultado aparece no terminal. Quando solicitada, uma imagem anotada destaca a rampa e os objetos com rótulos e cores.
+O OpenCV prepara a foto e o ONNX Runtime executa o YOLO11n na CPU. O adaptador converte as posições detectadas para pixels da imagem original. Em seguida, o código Java compara as caixas com o retângulo monitorado e aplica as regras de confiança, categoria e cobertura. A próxima etapa vai permitir configurar esse retângulo no terminal e salvar uma imagem anotada quando solicitada.
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,7 @@ flowchart LR
     Java --> Imagem[Imagem anotada sob solicitação]
 ```
 
-## Como testar o núcleo
+## Como rodar os testes
 
 Use um **JDK 21** e **Maven 3.9.16**, versão usada para validar esta etapa. Rode os comandos abaixo na raiz do projeto.
 
@@ -34,6 +34,20 @@ mvn verify
 
 No IntelliJ IDEA, abra o `pom.xml` como projeto Maven, selecione o JDK 21 como SDK do projeto e use esse mesmo JDK no executor do Maven. O Maven integrado ao IntelliJ também pode executar os objetivos `test` e `verify` quando o terminal ainda está sem `mvn` no `PATH`.
 
+### Inferência real em CPU
+
+Exporte o modelo seguindo o [guia do YOLO11n](models/README.md). Depois, baixe a foto usada no teste e ative o perfil `modelo-real`.
+
+```bash
+mkdir -p target/integracao
+curl --fail --location --user-agent 'MobVision educational image validation/1.0' \
+  --output target/integracao/onibus.jpg \
+  https://upload.wikimedia.org/wikipedia/commons/3/37/Moving_Bus_on_the_Road.jpg
+mvn -Pmodelo-real verify
+```
+
+Na validação em CPU, o YOLO11n detectou um ônibus com **91,46%** de confiança. Na foto de **4032 × 3024 px**, a caixa devolvida começou em `(2, 626)` e mediu `2412 × 1561 px`. O teste compara a caixa com a posição do ônibus marcada visualmente na foto. O retângulo monitorado foi escolhido para exercitar a integração e fica dentro da caixa do ônibus. A foto de uma rampa para a demonstração do projeto será adicionada em uma etapa posterior. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
 ## Privacidade e limites
 
 O MobVision é uma prova de conceito educacional para sinalizar possíveis obstruções. Uma caixa pode cobrir parte da rampa na foto mesmo quando o objeto está atrás dela. Perspectiva, iluminação e objetos ocultos podem provocar falsos positivos e falsos negativos. O estado `LIVRE` significa que a análise válida não encontrou uma possível obstrução. Avaliar a acessibilidade física ou uma infração de trânsito exige outras informações.
@@ -45,5 +59,6 @@ O fluxo previsto analisa fotos localmente, sem reconhecimento facial, leitura de
 - [Regras de negócio](docs/RegrasNegocios.md)
 - [Decisões técnicas](docs/DecisoesTecnicas.md)
 - [Diário de desenvolvimento](docs/DevDaily.md)
+- [Modelo e exportação ONNX](models/README.md)
 
 Fundação Maven → Núcleo de negócio → Integração com YOLO → Terminal e imagens anotadas → Demonstração para o GitHub.

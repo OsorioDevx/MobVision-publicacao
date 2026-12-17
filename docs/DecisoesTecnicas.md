@@ -28,9 +28,9 @@
 
 **Alternativas.** Executar o YOLO por um processo Python ou exportar o modelo para ONNX e usar um executor com API Java.
 
-**Decisão proposta.** Começar pelo YOLO11n treinado no COCO. Uma exportação ONNX permite executar o modelo com a API Java do ONNX Runtime, que oferece um artefato CPU para Linux x64. O OpenCV deve ler e ajustar a imagem e desenhar as anotações quando solicitadas. Durante a integração, vamos confirmar os formatos reais da entrada e da saída e verificar o mapeamento das caixas para a imagem original. [YOLO11](https://docs.ultralytics.com/models/yolo11) · [ONNX Runtime para Java](https://onnxruntime.ai/docs/get-started/with-java.html)
+**Decisão.** Usar o YOLO11n treinado no COCO e exportado em ONNX, com entrada fixa de 640 × 640 e saída bruta. A integração usa o ONNX Runtime CPU 1.24.3 e o OpenCV 4.9.0 distribuído pelo OpenPnP. O pacote OpenPnP fornece a API Java e a biblioteca nativa no Maven. O adaptador confere as formas reais dos tensores e as categorias do modelo ao abrir a sessão. A exportação está descrita no [guia do modelo](../models/README.md).
 
-**Vantagens e limites.** A variante leve é um ponto de partida para CPU. Precisamos medir o comportamento com imagens reais e fixar versões após verificar a compatibilidade dos binários com o Linux Mint e o JDK 21. O ONNX Runtime usa MIT. O OpenCV a partir da versão 4.5.0 usa Apache 2.0. A Ultralytics oferece o YOLO11 sob AGPL-3.0 ou licença Enterprise. A licença do MobVision será decidida com o autor antes da publicação. [Licença do ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE) · [Licença do OpenCV](https://opencv.org/license/) · [Licenciamento Ultralytics](https://www.ultralytics.com/license)
+**Vantagens e limites.** Os binários foram validados no Linux Mint x86-64 e no JDK 21. A validação cobre a exportação de detecção descrita no guia. O ONNX Runtime usa MIT, o OpenCV 4.9.0 usa Apache 2.0 e o empacotamento do OpenPnP declara BSD. A Ultralytics oferece o YOLO11 sob AGPL-3.0 ou licença Enterprise. A licença do MobVision será decidida com o autor antes da publicação. [ONNX Runtime para Java](https://onnxruntime.ai/docs/get-started/with-java.html) · [Licença do ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE) · [Licença do OpenCV](https://opencv.org/license/) · [OpenPnP no Maven Central](https://central.sonatype.com/artifact/org.openpnp/opencv/4.9.0-0) · [Licenciamento Ultralytics](https://www.ultralytics.com/license)
 
 ## 04 — Foto estática, região manual e terminal
 
@@ -41,3 +41,13 @@
 **Decisão proposta.** Usar uma imagem por análise, uma região retangular em pixels e execução pelo terminal. A imagem original é processada localmente e uma saída anotada só será gravada quando solicitada.
 
 **Vantagens e limites.** A mesma foto e as mesmas coordenadas permitem repetir a análise. A região precisa ser informada para cada imagem, e a perspectiva pode limitar a relação entre a cobertura na foto e o que ocorre no local. O terminal é suficiente para verificar o fluxo sem manter um servidor.
+
+## 05 — Escala, margens e caixas duplicadas
+
+**Problema.** O modelo usa uma entrada quadrada e pode sugerir várias caixas para um mesmo objeto.
+
+**Alternativas.** Esticar a foto para um quadrado ou manter a proporção e adicionar margens. Para as caixas duplicadas, incorporar a supressão à exportação ou aplicar a supressão no Java.
+
+**Decisão.** Redimensionar a foto mantendo a proporção e preencher o restante com margens cinzas (*letterbox*). Para recuperar a caixa original, o adaptador desconta a margem e divide pela escala aplicada em cada eixo, considerando o arredondamento do redimensionamento. Em seguida, recorta a caixa aos limites da foto decodificada. A supressão de máximos (NMS) compara caixas da mesma classe no espaço do modelo e descarta duplicatas com IoU acima de 0,45, preservando a de maior confiança.
+
+**Vantagens e limites.** A geometria da imagem é preservada e a mesma confiança mínima pode ser usada pelo detector e pelo núcleo. O IoU da NMS mede a semelhança entre duas caixas de detecção. A cobertura da rampa continua sendo a fração da área monitorada. Os testes unitários validam a transformação e a NMS sem carregar o modelo. O perfil Maven `modelo-real` testa uma foto licenciada com o modelo real e verifica a posição da caixa contra uma referência visual.
