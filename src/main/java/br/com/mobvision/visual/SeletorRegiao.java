@@ -1,0 +1,270 @@
+package br.com.mobvision.visual;
+
+import br.com.mobvision.domain.Retangulo;
+import br.com.mobvision.infrastructure.ImagemOpenCv;
+import javafx.application.Application;
+import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Stage;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.List;
+
+public final class SeletorRegiao extends Application {
+    private static final PseudoClass ERRO = PseudoClass.getPseudoClass("erro");
+
+    private final TextField x = new TextField();
+    private final TextField y = new TextField();
+    private final TextField largura = new TextField();
+    private final TextField altura = new TextField();
+    private final TextField argumento = new TextField();
+    private final Label arquivo = new Label("Nenhuma imagem aberta");
+    private final Label dimensoes = new Label();
+    private final Label mensagem = new Label();
+    private final Label convite = new Label("Abra uma foto para marcar a rampa");
+    private final PainelSelecao painel = new PainelSelecao(regiao -> {
+        atualizarSelecao(regiao);
+        informar("Seleção atualizada.", false);
+    });
+
+    private VBox controles;
+    private Path caminhoAtual;
+    private int larguraImagem;
+    private int alturaImagem;
+
+    @Override
+    public void start(Stage janela) {
+        Button abrir = new Button("Abrir imagem…");
+        abrir.setId("abrir-imagem");
+        abrir.setOnAction(evento -> escolherImagem(janela));
+        Region espacoCabecalho = new Region();
+        HBox.setHgrow(espacoCabecalho, Priority.ALWAYS);
+        Label nome = new Label("MobVision");
+        nome.getStyleClass().add("marca");
+        Label tarefa = new Label("Seleção da região da rampa");
+        tarefa.getStyleClass().add("tarefa");
+        HBox cabecalho = new HBox(20, new VBox(2, nome, tarefa), espacoCabecalho, abrir);
+        cabecalho.getStyleClass().add("cabecalho");
+        cabecalho.setAlignment(Pos.CENTER_LEFT);
+
+        StackPane quadro = new StackPane(painel, convite);
+        painel.setId("painel-selecao");
+        convite.setMouseTransparent(true);
+        convite.getStyleClass().add("convite");
+        quadro.getStyleClass().add("quadro");
+        VBox.setVgrow(quadro, Priority.ALWAYS);
+        Region espacoInfo = new Region();
+        HBox.setHgrow(espacoInfo, Priority.ALWAYS);
+        arquivo.setMinWidth(0);
+        HBox info = new HBox(12, arquivo, espacoInfo, dimensoes);
+        info.setAlignment(Pos.CENTER_LEFT);
+        info.getStyleClass().add("info-foto");
+        VBox visualizacao = new VBox(10, quadro, info);
+        HBox.setHgrow(visualizacao, Priority.ALWAYS);
+
+        HBox corpo = new HBox(18, visualizacao, criarControles());
+        corpo.setPadding(new Insets(18));
+        BorderPane raiz = new BorderPane(corpo);
+        raiz.setTop(cabecalho);
+        Scene cena = new Scene(raiz, 1160, 720);
+        cena.getStylesheets().add(SeletorRegiao.class.getResource("seletor.css").toExternalForm());
+        cena.getAccelerators().put(new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN), abrir::fire);
+        janela.setTitle("MobVision · Seleção de região");
+        janela.setMinWidth(820);
+        janela.setMinHeight(560);
+        janela.setScene(cena);
+        janela.show();
+
+        List<String> argumentosIniciais = getParameters().getRaw();
+        if (argumentosIniciais.size() == 1) {
+            try {
+                abrirImagem(Path.of(argumentosIniciais.getFirst()));
+            } catch (InvalidPathException falha) {
+                informar("O caminho informado para a imagem é inválido.", true);
+            }
+        } else if (!argumentosIniciais.isEmpty()) {
+            informar("Informe apenas um caminho de imagem ou use Abrir imagem.", true);
+        }
+    }
+
+    private VBox criarControles() {
+        Label titulo = new Label("Região monitorada");
+        titulo.getStyleClass().add("titulo-painel");
+        Label orientacao = new Label("Arraste na foto ou informe as coordenadas em pixels.");
+        orientacao.setWrapText(true);
+        orientacao.getStyleClass().add("orientacao");
+
+        GridPane campos = new GridPane();
+        campos.setHgap(12);
+        campos.setVgap(10);
+        for (int i = 0; i < 2; i++) {
+            ColumnConstraints coluna = new ColumnConstraints();
+            coluna.setPercentWidth(50);
+            campos.getColumnConstraints().add(coluna);
+        }
+        campos.add(campo("X", "coordenada-x", x), 0, 0);
+        campos.add(campo("Y", "coordenada-y", y), 1, 0);
+        campos.add(campo("Largura", "largura", largura), 0, 1);
+        campos.add(campo("Altura", "altura", altura), 1, 1);
+
+        Button aplicar = new Button("Aplicar coordenadas");
+        aplicar.setId("aplicar-coordenadas");
+        aplicar.setOnAction(evento -> aplicarCampos());
+        Button limpar = new Button("Limpar");
+        limpar.setId("limpar-regiao");
+        limpar.setOnAction(evento -> {
+            atualizarSelecao(null);
+            informar("Seleção limpa.", false);
+        });
+
+        Label rotulo = new Label("Argumento para o terminal");
+        rotulo.setLabelFor(argumento);
+        argumento.setId("argumento-terminal");
+        argumento.setEditable(false);
+        argumento.setPromptText("--regiao x,y,largura,altura");
+        Button copiar = new Button("Copiar --regiao");
+        copiar.setId("copiar-regiao");
+        copiar.getStyleClass().add("acao-principal");
+        copiar.setMaxWidth(Double.MAX_VALUE);
+        copiar.setOnAction(evento -> copiarArgumento());
+        controles = new VBox(12, campos, new HBox(8, aplicar, limpar), new VBox(6, rotulo, argumento, copiar));
+        controles.setDisable(true);
+
+        mensagem.setId("mensagem");
+        mensagem.setWrapText(true);
+        VBox lateral = new VBox(14, titulo, orientacao, controles, mensagem);
+        lateral.getStyleClass().add("lateral");
+        lateral.setPrefWidth(310);
+        lateral.setMinWidth(310);
+        lateral.setMaxWidth(310);
+        return lateral;
+    }
+
+    private VBox campo(String nome, String id, TextField entrada) {
+        Label rotulo = new Label(nome);
+        rotulo.setLabelFor(entrada);
+        entrada.setId(id);
+        entrada.setPrefColumnCount(5);
+        entrada.setOnAction(evento -> aplicarCampos());
+        entrada.textProperty().addListener((observavel, anterior, atual) -> argumento.clear());
+        return new VBox(5, rotulo, entrada);
+    }
+
+    private void escolherImagem(Stage janela) {
+        FileChooser dialogo = new FileChooser();
+        dialogo.setTitle("Abrir imagem da rampa");
+        dialogo.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Imagens", "*.jpg", "*.jpeg", "*.png", "*.bmp", "*.webp"),
+                new FileChooser.ExtensionFilter("Todos os arquivos", "*"));
+        if (caminhoAtual != null) {
+            File pasta = caminhoAtual.toAbsolutePath().getParent().toFile();
+            if (pasta.isDirectory()) {
+                dialogo.setInitialDirectory(pasta);
+            }
+        }
+        File escolhido = dialogo.showOpenDialog(janela);
+        if (escolhido != null) {
+            abrirImagem(escolhido.toPath());
+        }
+    }
+
+    private void abrirImagem(Path caminho) {
+        try (ImagemOpenCv original = ImagemOpenCv.abrir(caminho)) {
+            int larguraFoto = original.largura();
+            int alturaFoto = original.altura();
+            WritableImage previa = new WritableImage(larguraFoto, alturaFoto);
+            previa.getPixelWriter().setPixels(0, 0, larguraFoto, alturaFoto, PixelFormat.getByteBgraInstance(),
+                    original.copiarPixelsBgra(), 0, larguraFoto * 4);
+
+            caminhoAtual = caminho;
+            larguraImagem = larguraFoto;
+            alturaImagem = alturaFoto;
+            painel.mostrar(previa);
+            arquivo.setText(caminho.getFileName().toString());
+            dimensoes.setText(larguraFoto + " × " + alturaFoto + " px");
+            convite.setVisible(false);
+            controles.setDisable(false);
+            atualizarSelecao(null);
+            informar("", false);
+        } catch (IOException | RuntimeException | LinkageError falha) {
+            String detalhe = falha.getMessage();
+            informar(detalhe == null ? "Não foi possível abrir a imagem." : detalhe, true);
+        }
+    }
+
+    private boolean aplicarCampos() {
+        try {
+            Retangulo regiao = new Retangulo(Integer.parseInt(x.getText().strip()), Integer.parseInt(y.getText().strip()),
+                    Integer.parseInt(largura.getText().strip()), Integer.parseInt(altura.getText().strip()));
+            if (!regiao.cabeNaImagem(larguraImagem, alturaImagem)) {
+                informar("A região precisa caber na imagem.", true);
+                return false;
+            }
+            atualizarSelecao(regiao);
+            informar("Seleção atualizada.", false);
+            return true;
+        } catch (NumberFormatException falha) {
+            informar("Preencha os quatro campos com números inteiros.", true);
+        } catch (IllegalArgumentException falha) {
+            informar(falha.getMessage(), true);
+        }
+        return false;
+    }
+
+    private void atualizarSelecao(Retangulo regiao) {
+        painel.selecionar(regiao);
+        if (regiao == null) {
+            List.of(x, y, largura, altura, argumento).forEach(TextField::clear);
+        } else {
+            x.setText(Integer.toString(regiao.x()));
+            y.setText(Integer.toString(regiao.y()));
+            largura.setText(Integer.toString(regiao.largura()));
+            altura.setText(Integer.toString(regiao.altura()));
+            argumento.setText("--regiao %d,%d,%d,%d".formatted(regiao.x(), regiao.y(), regiao.largura(), regiao.altura()));
+        }
+    }
+
+    private void copiarArgumento() {
+        if (aplicarCampos()) {
+            ClipboardContent conteudo = new ClipboardContent();
+            conteudo.putString(argumento.getText());
+            boolean copiado = Clipboard.getSystemClipboard().setContent(conteudo);
+            if (copiado) {
+                informar("Argumento copiado para a área de transferência.", false);
+            } else {
+                argumento.selectAll();
+                argumento.requestFocus();
+                informar("Selecione o argumento e copie pelo teclado.", true);
+            }
+        }
+    }
+
+    private void informar(String texto, boolean erro) {
+        mensagem.setText(texto);
+        mensagem.pseudoClassStateChanged(ERRO, erro);
+    }
+}

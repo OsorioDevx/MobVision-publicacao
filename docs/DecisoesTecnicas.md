@@ -71,3 +71,13 @@
 **Decisão.** Usar a foto CC0 de Winooski com a rampa em primeiro plano. O exemplo inclui a cópia da foto em 1360 × 1024 px, sem metadados da câmera e com as placas visíveis mascaradas. A versão anotada vem da execução do próprio MobVision. O desenho reserva espaço para os rótulos e dá prioridade ao da região e aos dos objetos sinalizados. [Foto original de Ezekielf](https://commons.wikimedia.org/wiki/File:Sidewalk_ramp_to_flush_curb_with_flat_tactile_paving_in_Winooski_VT.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.pt-br)
 
 **Vantagens e limites.** O exemplo mostra por que a área monitorada importa mesmo com veículos visíveis. O teste do ônibus exercita separadamente o caminho que sinaliza uma possível obstrução. Em imagens com muitos objetos próximos, o espaço disponível pode limitar quantos rótulos cabem sem sobreposição.
+
+## 08 — Seleção visual da região com JavaFX
+
+**Problema.** Informar quatro números pelo terminal exige medir a região da rampa antes de analisar a foto.
+
+**Alternativas.** Pedir a medição em um programa externo ou oferecer um seletor no próprio projeto. Na janela, consideramos guardar a posição do retângulo na tela e convertê-la ao copiar, ou guardar o retângulo diretamente em pixels da foto.
+
+**Decisão.** O seletor em JavaFX abre a imagem pelo mesmo leitor OpenCV do terminal. Assim, a prévia e a análise usam as mesmas dimensões e orientação após a decodificação. A foto cabe no painel mantendo a proporção e pode ganhar margens em dois lados. Ao terminar o arraste, o seletor desconta as margens, divide pela escala e arredonda as bordas para incluir os pixels parcialmente selecionados. O retângulo fica armazenado em pixels da foto e é redesenhado quando a janela muda de tamanho. [API JavaFX 21](https://openjfx.io/javadoc/21/)
+
+**Vantagens e limites.** Os quatro campos permitem ajustar a região pelo teclado e o botão de cópia entrega o `--regiao` ao comando existente. A geometria pode ser testada sem abrir uma janela. O seletor usa `org.openjfx:javafx-controls` 21.0.13 do OpenJFX, sob GPLv2 com a Classpath Exception. A execução foi validada no Linux com GTK 3. [Projeto OpenJFX](https://github.com/openjdk/jfx) · [Notas do OpenJFX 21](https://gluonhq.com/products/javafx/openjfx-21-release-notes/)

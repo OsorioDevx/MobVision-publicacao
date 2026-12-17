@@ -45,3 +45,11 @@
 - Na primeira imagem anotada, os rótulos dos carros ficaram sobrepostos no topo. O desenho passou a reservar o espaço dos rótulos já aplicados. A segunda execução na versão preparada mostrou dois carros fora da região `(215, 192, 1000, 325)` e retornou `LIVRE`. O README apresenta as duas versões da foto e o comando de reprodução.
 - Uma cópia limpa do código compilou com o JDK 21 e executou os 42 casos unitários e o teste de inferência com o ônibus. A demonstração da rampa foi gerada com o JAR produzido nessa revisão.
 - Depois de autorização, a Etapa 6 poderá avaliar a seleção visual da região ou o processamento de vídeo.
+
+## 17/12/2026 Etapa 6 · Seleção visual da região
+
+- A correção dos rótulos e a demonstração foram enviadas para a `main` do repositório privado no GitHub.
+- Foi adicionado um seletor em JavaFX com abertura de foto, seleção por arraste, ajustes em campos editáveis e cópia do argumento `--regiao`. O seletor reaproveita a leitura de imagens do terminal e guarda o retângulo em pixels da foto para preservar a região ao redimensionar a janela.
+- A janela foi testada em um monitor virtual Xvfb após a primeira tentativa encontrar indisponibilidade do socket X11 no ambiente restrito. Com a foto real de Winooski, o arraste e a cópia produziram `--regiao 215,193,1001,325`. O terminal aceitou esse argumento e retornou `LIVRE`, com dois carros detectados ao fundo.
+- O ajuste pelo teclado produziu `--regiao 215,192,1000,325`, igual ao roteiro da demonstração. A cópia manteve esse valor após redimensionar a janela de 1160 × 720 para 970 × 650. Uma largura que excedia a foto foi rejeitada com uma mensagem e sem gerar um novo argumento.
+- `mvn test` passou com 47 casos unitários. `mvn -Pmodelo-real verify` passou com os mesmos 47 casos e um teste de inferência real em CPU.

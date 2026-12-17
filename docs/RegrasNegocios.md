@@ -6,6 +6,8 @@ O MobVision investiga se uma foto traz indícios de que um objeto ocupa a regiã
 
 A pessoa que executa a análise informa um retângulo em pixels da imagem original. A origem da imagem fica no canto superior esquerdo. `x` e `y` indicam esse canto no retângulo, e `largura` e `altura` indicam suas dimensões. As dimensões devem ser positivas e o retângulo inteiro deve caber na imagem. Uma região pode coincidir com a borda da imagem.
 
+O seletor visual devolve o retângulo no mesmo formato do terminal. As margens adicionadas à prévia ficam fora da área selecionável. O redimensionamento da janela muda a prévia e preserva as coordenadas da região na foto.
+
 ## RN02 — Detecção de objetos
 
 Cada detecção tem categoria, confiança entre 0 e 1 e uma caixa delimitadora em coordenadas da imagem original. O detector fornece essas informações para o núcleo de negócio.

@@ -1,0 +1,97 @@
+.root {
+    -fx-font-family: "DejaVu Sans";
+    -fx-font-size: 13px;
+    -fx-background-color: #edf2f1;
+    -fx-focus-color: #087d69;
+    -fx-faint-focus-color: #087d6926;
+}
+
+.cabecalho {
+    -fx-padding: 15px 20px;
+    -fx-background-color: #142c2c;
+}
+
+.marca {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f3fcf9;
+}
+
+.tarefa {
+    -fx-text-fill: #b9d6cf;
+}
+
+.quadro {
+    -fx-background-color: #192b30;
+    -fx-background-radius: 8px;
+    -fx-padding: 12px;
+}
+
+.convite {
+    -fx-font-size: 17px;
+    -fx-text-fill: #e1eee9;
+}
+
+.info-foto {
+    -fx-padding: 0 4px 4px 4px;
+}
+
+.info-foto .label {
+    -fx-text-fill: #405957;
+}
+
+.lateral {
+    -fx-padding: 18px;
+    -fx-background-color: #ffffff;
+    -fx-background-radius: 8px;
+    -fx-border-color: #d3dfdd;
+    -fx-border-radius: 8px;
+}
+
+.titulo-painel {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #173633;
+}
+
+.orientacao, #mensagem {
+    -fx-text-fill: #3d5652;
+}
+
+#mensagem:erro {
+    -fx-text-fill: #962818;
+    -fx-font-weight: bold;
+}
+
+.text-field {
+    -fx-background-radius: 5px;
+    -fx-padding: 8px;
+}
+
+#argumento-terminal {
+    -fx-font-family: "DejaVu Sans Mono";
+    -fx-font-size: 12px;
+}
+
+.button {
+    -fx-background-radius: 5px;
+    -fx-padding: 8px 12px;
+    -fx-cursor: hand;
+}
+
+.acao-principal {
+    -fx-background-color: #0a6759;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.acao-principal:hover {
+    -fx-background-color: #084d43;
+}
+
+.acao-principal:focused {
+    -fx-border-color: #143b34;
+    -fx-border-radius: 5px;
+    -fx-border-width: 2px;
+    -fx-padding: 6px 10px;
+}

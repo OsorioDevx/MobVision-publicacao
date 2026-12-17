@@ -3,6 +3,7 @@ package br.com.mobvision.infrastructure;
 import nu.pattern.OpenCV;
 import org.opencv.core.Mat;
 import org.opencv.imgcodecs.Imgcodecs;
+import org.opencv.imgproc.Imgproc;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,6 +36,18 @@ public final class ImagemOpenCv implements AutoCloseable {
 
     public int altura() {
         return pixels.rows();
+    }
+
+    public byte[] copiarPixelsBgra() {
+        byte[] dados = new byte[Math.multiplyExact(Math.multiplyExact(largura(), altura()), 4)];
+        Mat bgra = new Mat();
+        try {
+            Imgproc.cvtColor(pixels, bgra, Imgproc.COLOR_BGR2BGRA);
+            bgra.get(0, 0, dados);
+            return dados;
+        } finally {
+            bgra.release();
+        }
     }
 
     Mat pixels() {
