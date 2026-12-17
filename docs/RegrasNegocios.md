@@ -26,7 +26,7 @@ O IoU divide a interseção pela área da união dos dois retângulos. Para a re
 
 ## RN06 — Possível obstrução
 
-Uma detecção pode indicar uma possível obstrução quando a categoria é relevante, a confiança atinge o limite e a cobertura é maior ou igual ao limite configurado. O valor inicial de cobertura é `0,20` (20%). Os dois limites são experimentais e carecem de validação científica ou legal.
+Uma detecção pode indicar uma possível obstrução quando a categoria é relevante, a confiança atinge o limite e a cobertura é maior ou igual ao limite configurado. O valor inicial de cobertura é `0,20` (20%). Os dois limites são experimentais e carecem de validação científica ou legal. Ambos aceitam valores entre 0 e 1. Com cobertura mínima zero, qualquer interseção de área positiva pode contar. Caixas separadas ou que só se tocam continuam fora do resultado.
 
 ## RN07 — Resultado
 
@@ -42,6 +42,8 @@ Uma análise válida pode retornar zero detecções. `LIVRE` descreve o que a an
 
 Imagem inválida, região fora dos limites, modelo indisponível e falha de inferência resultam em `INDETERMINADO`, com uma mensagem que indique a causa. Assim, uma falha fica distinta de uma análise válida que retorna zero detecções.
 
+O núcleo valida as dimensões recebidas e os limites da região antes da detecção. Dimensões não positivas do retângulo são rejeitadas ao construí-lo. A abertura de arquivos de imagem e de modelos será tratada na integração.
+
 ## Exemplos para a implementação
 
 | Cenário com os limites padrão | Resultado esperado |
@@ -56,3 +58,4 @@ Imagem inválida, região fora dos limites, modelo indisponível e falha de infe
 ## Histórico
 
 - 17/12/2026 · A fundação registra as regras RN01 a RN08 e os limites experimentais. A implementação e a validação em testes estão previstas para as próximas etapas.
+- 17/12/2026 · O núcleo implementa a cobertura e os filtros. Os testes simulam falhas de detecção e verificam o comportamento ao configurar cobertura mínima zero.

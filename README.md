@@ -4,7 +4,7 @@
 
 Uma rampa ajuda a tornar a cidade mais acessível. Um veículo parado sobre ela pode interromper o caminho. O MobVision nasce para explorar como a visão computacional pode sinalizar esse tipo de situação em uma foto.
 
-**Estado do projeto** · Fundação Maven. A análise de imagens e a demonstração com fotos reais estão previstas para as próximas etapas.
+**Estado do projeto** · Núcleo de análise implementado e testado com detecções simuladas. A análise de fotos reais começa com a integração do YOLO.
 
 ## Como vai funcionar
 
@@ -20,7 +20,7 @@ flowchart LR
     Java --> Imagem[Imagem anotada sob solicitação]
 ```
 
-## Como validar a fundação
+## Como testar o núcleo
 
 Use um **JDK 21** e **Maven 3.9.16**, versão usada para validar esta etapa. Rode os comandos abaixo na raiz do projeto.
 
@@ -30,7 +30,7 @@ mvn test
 mvn verify
 ```
 
-`mvn --version` mostra qual JDK o Maven está usando. `mvn test` prepara e executa os testes que existirem. `mvn verify` percorre o build até o empacotamento e a verificação. A fundação gera o JAR de desenvolvimento. As classes e os testes das regras entram na próxima etapa.
+`mvn --version` mostra qual JDK o Maven está usando. `mvn test` executa os testes de geometria e de análise. Eles fornecem detecções simuladas, como um carro com 92% de confiança cuja caixa cobre 35% da região. Por isso, podem rodar sem fotos, modelo ou bibliotecas nativas. `mvn verify` também empacota o código.
 
 No IntelliJ IDEA, abra o `pom.xml` como projeto Maven, selecione o JDK 21 como SDK do projeto e use esse mesmo JDK no executor do Maven. O Maven integrado ao IntelliJ também pode executar os objetivos `test` e `verify` quando o terminal ainda está sem `mvn` no `PATH`.
 

@@ -16,7 +16,9 @@
 
 **Alternativas.** Colocar as regras diretamente na integração do YOLO ou fazer o núcleo receber detecções por uma interface simples.
 
-**Decisão proposta.** Usar uma interface `DetectorDeObjetos` para a aplicação receber detecções. O núcleo usa categoria, confiança e coordenadas. Os testes podem fornecer objetos simulados com os valores exatos que desejam exercitar.
+**Decisão.** O `AnalisadorObstrucao` recebe as dimensões da imagem, a região da rampa e um `DetectorDeObjetos` associado à imagem em análise. A interface tem um método, `detectar()`, que devolve a lista de detecções ou sinaliza uma falha. Na integração, o chamador poderá associar o detector à imagem já carregada. Isso permite validar a região antes de executar o modelo e reaproveitar a mesma imagem. Nos testes, uma função simples pode devolver uma lista ou simular uma falha.
+
+**Representação.** `Retangulo`, `Deteccao` e `CriteriosObstrucao` são `record`s. Um `record` gera os acessores e a comparação por valor, e o construtor pode validar os dados. As coordenadas são inteiros em pixels. As somas das bordas e o cálculo da área usam `long` para evitar estouro nos cálculos com dimensões grandes. O `ResultadoAnalise` guarda os objetos sinalizados com sua cobertura ou o motivo de uma falha.
 
 **Vantagens e limites.** Podemos testar um caso com exatamente 20% de cobertura e outro com 19% sem depender de uma foto ou de bibliotecas nativas. Os testes de integração vão verificar a leitura da imagem, a inferência e a conversão das coordenadas em conjunto.
 
