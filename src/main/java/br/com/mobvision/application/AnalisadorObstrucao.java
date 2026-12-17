@@ -50,6 +50,6 @@ public final class AnalisadorObstrucao {
                 obstrucoes.add(new ResultadoAnalise.Obstrucao(deteccao, cobertura));
             }
         }
-        return new ResultadoAnalise(obstrucoes, Optional.empty());
+        return new ResultadoAnalise(deteccoes, obstrucoes, Optional.empty());
     }
 }

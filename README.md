@@ -4,11 +4,11 @@
 
 Uma rampa ajuda a tornar a cidade mais acessível. Um veículo parado sobre ela pode interromper o caminho. O MobVision nasce para explorar como a visão computacional pode sinalizar esse tipo de situação em uma foto.
 
-**Estado do projeto** · O núcleo já analisa detecções reais do YOLO11n em CPU. A interface de terminal e a imagem anotada entram na próxima etapa.
+**Estado do projeto** · Análise local de imagens no terminal, com YOLO11n em CPU e imagem anotada sob solicitação.
 
 ## Como vai funcionar
 
-O OpenCV prepara a foto e o ONNX Runtime executa o YOLO11n na CPU. O adaptador converte as posições detectadas para pixels da imagem original. Em seguida, o código Java compara as caixas com o retângulo monitorado e aplica as regras de confiança, categoria e cobertura. A próxima etapa vai permitir configurar esse retângulo no terminal e salvar uma imagem anotada quando solicitada.
+O OpenCV prepara a foto e o ONNX Runtime executa o YOLO11n na CPU. O adaptador converte as posições detectadas para pixels da imagem original. Em seguida, o código Java compara as caixas com o retângulo monitorado e aplica as regras de confiança, categoria e cobertura. Você configura esse retângulo no terminal. Se pedir a saída anotada, o OpenCV grava uma cópia com contornos e rótulos.
 
 ```mermaid
 flowchart LR
@@ -34,25 +34,37 @@ mvn verify
 
 No IntelliJ IDEA, abra o `pom.xml` como projeto Maven, selecione o JDK 21 como SDK do projeto e use esse mesmo JDK no executor do Maven. O Maven integrado ao IntelliJ também pode executar os objetivos `test` e `verify` quando o terminal ainda está sem `mvn` no `PATH`.
 
-### Inferência real em CPU
+## Como analisar uma foto
 
-Exporte o modelo seguindo o [guia do YOLO11n](models/README.md). Depois, baixe a foto usada no teste e ative o perfil `modelo-real`.
+Exporte o modelo seguindo o [guia do YOLO11n](models/README.md). O exemplo abaixo usa a mesma foto licenciada da validação em CPU.
 
 ```bash
 mkdir -p target/integracao
 curl --fail --location --user-agent 'MobVision educational image validation/1.0' \
   --output target/integracao/onibus.jpg \
   https://upload.wikimedia.org/wikipedia/commons/3/37/Moving_Bus_on_the_Road.jpg
-mvn -Pmodelo-real verify
+mvn package
+java -jar target/mobvision-0.1.0-SNAPSHOT.jar \
+  --imagem target/integracao/onibus.jpg \
+  --regiao 600,1200,900,600 \
+  --saida examples/output/onibus-anotado.png
 ```
 
-Na validação em CPU, o YOLO11n detectou um ônibus com **91,46%** de confiança. Na foto de **4032 × 3024 px**, a caixa devolvida começou em `(2, 626)` e mediu `2412 × 1561 px`. O teste compara a caixa com a posição do ônibus marcada visualmente na foto. O retângulo monitorado foi escolhido para exercitar a integração e fica dentro da caixa do ônibus. A foto de uma rampa para a demonstração do projeto será adicionada em uma etapa posterior. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+`--regiao` recebe `x,y,largura,altura` em pixels da imagem decodificada. A origem é o canto superior esquerdo. Sem `--saida`, o programa apresenta somente o resultado no terminal. Para gerar uma imagem anotada, escolha um novo caminho em PNG ou JPEG. Mantenha a pasta `target/lib` junto ao JAR, pois ela contém as bibliotecas de execução.
+
+`--ajuda` lista as opções. `--modelo` troca o caminho do ONNX, `--confianca` e `--cobertura` ajustam os limites entre 0 e 1 com ponto decimal, e `--categorias` aceita os rótulos COCO em inglês, separados por vírgulas.
+
+Na validação, o YOLO11n detectou um ônibus com **91,46%** de confiança e **100%** de cobertura da região escolhida. A saída foi `POSSIVEL_OBSTRUCAO` e a imagem anotada manteve os **4032 × 3024 px** da foto. O retângulo foi posicionado sobre o ônibus para testar o cálculo. A demonstração com uma foto de rampa fica para a preparação do GitHub. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+Para repetir o teste automatizado com o modelo e a foto baixada, rode `mvn -Pmodelo-real verify`. O teste compara a caixa devolvida pelo modelo com a posição do ônibus marcada visualmente na imagem original.
+
+O programa retorna código `0` após uma análise válida, `2` para `INDETERMINADO` e `3` quando a análise termina, mas a cópia anotada não pode ser salva.
 
 ## Privacidade e limites
 
 O MobVision é uma prova de conceito educacional para sinalizar possíveis obstruções. Uma caixa pode cobrir parte da rampa na foto mesmo quando o objeto está atrás dela. Perspectiva, iluminação e objetos ocultos podem provocar falsos positivos e falsos negativos. O estado `LIVRE` significa que a análise válida não encontrou uma possível obstrução. Avaliar a acessibilidade física ou uma infração de trânsito exige outras informações.
 
-O fluxo previsto analisa fotos localmente, sem reconhecimento facial, leitura de placas ou identificação individual. A aplicação só deverá gravar uma saída anotada quando solicitada. Use imagens próprias, autorizadas ou adequadamente licenciadas e anonimize dados pessoais antes de publicar exemplos. Uma foto pode conter dados pessoais mesmo quando o software só detecta objetos. As obrigações aplicáveis dependem do contexto, conforme a [Lei Geral de Proteção de Dados Pessoais](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm).
+O programa analisa fotos localmente, sem reconhecimento facial, leitura de placas ou identificação individual. A aplicação só grava uma saída anotada quando solicitada. Use imagens próprias, autorizadas ou adequadamente licenciadas e anonimize dados pessoais antes de publicar exemplos. Uma foto pode conter dados pessoais mesmo quando o software só detecta objetos. As obrigações aplicáveis dependem do contexto, conforme a [Lei Geral de Proteção de Dados Pessoais](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm).
 
 ## Acompanhe o desenvolvimento
 

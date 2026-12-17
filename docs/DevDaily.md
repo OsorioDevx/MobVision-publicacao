@@ -26,3 +26,13 @@
 - Na foto licenciada de 4032 × 3024 px, o teste real detectou `bus` com 91,46% de confiança. A caixa em pixels foi `(2, 626, 2412, 1561)`, compatível com a referência visual. Uma região de teste escolhida dentro da caixa teve 100% de cobertura e produziu `POSSIVEL_OBSTRUCAO`. A região foi definida para verificar o fluxo técnico.
 - `mvn test` passou com 37 casos. `mvn -Pmodelo-real verify` passou com os mesmos 37 casos unitários e um teste real em CPU. O modelo e a foto de validação ficam ignorados pelo Git.
 - Após autorização, a próxima etapa vai adicionar os argumentos do terminal, mensagens de resultado e saída com anotações sob solicitação.
+
+## 17/12/2026 Etapa 4 · Execução pelo terminal
+
+- A integração da Etapa 3 foi enviada para a `main` do repositório privado no GitHub.
+- O Maven passou a gerar um JAR executável e a copiar as bibliotecas de execução para `target/lib`. A pessoa informa a imagem e a região pela linha de comando, com opções para alterar limites e categorias.
+- O resultado passou a disponibilizar as detecções e os objetos sinalizados em uma única análise. A cópia anotada usa caixas e rótulos e só é criada quando a pessoa informa `--saida`.
+- Com a foto real do ônibus, a região `(600, 1200, 900, 600)` produziu `POSSIVEL_OBSTRUCAO`, com 91,46% de confiança e 100% de cobertura. Uma região deslocada para `(3200, 2600, 700, 350)` produziu `LIVRE`. A execução sem `--saida` deixou o diretório de teste sem imagens novas.
+- A validação releu o PNG gerado, confirmou os 4032 × 3024 px originais e conferiu as marcações nas coordenadas esperadas. Tentativas de gravar sobre a foto original ou sobre o PNG já criado retornaram código `3` e preservaram os arquivos. Região fora da imagem, imagem ausente ou inválida e modelo ausente retornaram `INDETERMINADO` com código `2`.
+- `mvn test` passou com 42 casos. `mvn -Pmodelo-real verify` passou com os mesmos 42 casos unitários e um teste real em CPU.
+- Após autorização, a próxima etapa vai revisar o projeto para o GitHub e preparar uma demonstração com uma foto adequada de rampa.

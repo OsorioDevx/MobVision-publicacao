@@ -6,17 +6,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record ResultadoAnalise(List<Obstrucao> obstrucoes, Optional<String> motivo) {
+public record ResultadoAnalise(List<Deteccao> deteccoes, List<Obstrucao> obstrucoes, Optional<String> motivo) {
     public ResultadoAnalise {
+        deteccoes = List.copyOf(deteccoes);
         obstrucoes = List.copyOf(obstrucoes);
         Objects.requireNonNull(motivo);
-        if (motivo.isPresent() && !obstrucoes.isEmpty()) {
-            throw new IllegalArgumentException("Uma análise indeterminada não pode apresentar obstruções.");
+        if (motivo.isPresent() && (!deteccoes.isEmpty() || !obstrucoes.isEmpty())) {
+            throw new IllegalArgumentException("Uma análise indeterminada não pode apresentar detecções.");
         }
     }
 
     static ResultadoAnalise indeterminado(String motivo) {
-        return new ResultadoAnalise(List.of(), Optional.of(motivo));
+        return new ResultadoAnalise(List.of(), List.of(), Optional.of(motivo));
     }
 
     public Estado estado() {

@@ -61,6 +61,10 @@ public final class Yolo11Detector implements AutoCloseable {
         }
     }
 
+    public static List<String> categoriasDisponiveis() {
+        return PosProcessamentoYolo11.CATEGORIAS;
+    }
+
     public DetectorDeObjetos paraImagem(ImagemOpenCv imagem, double confiancaMinima) {
         Objects.requireNonNull(imagem);
         if (!(confiancaMinima >= 0 && confiancaMinima <= 1)) {

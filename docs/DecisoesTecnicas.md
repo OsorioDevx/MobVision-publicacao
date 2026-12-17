@@ -38,7 +38,7 @@
 
 **Alternativas.** Processar vídeo, reconhecer rampas automaticamente ou começar com uma foto e uma região informada manualmente. Para a interface, consideramos uma aplicação web com Spring Boot e um programa de terminal.
 
-**Decisão proposta.** Usar uma imagem por análise, uma região retangular em pixels e execução pelo terminal. A imagem original é processada localmente e uma saída anotada só será gravada quando solicitada.
+**Decisão.** Usar uma imagem por análise, uma região retangular em pixels e execução pelo terminal. A imagem original é processada localmente e a saída anotada só é gravada com `--saida`.
 
 **Vantagens e limites.** A mesma foto e as mesmas coordenadas permitem repetir a análise. A região precisa ser informada para cada imagem, e a perspectiva pode limitar a relação entre a cobertura na foto e o que ocorre no local. O terminal é suficiente para verificar o fluxo sem manter um servidor.
 
@@ -51,3 +51,13 @@
 **Decisão.** Redimensionar a foto mantendo a proporção e preencher o restante com margens cinzas (*letterbox*). Para recuperar a caixa original, o adaptador desconta a margem e divide pela escala aplicada em cada eixo, considerando o arredondamento do redimensionamento. Em seguida, recorta a caixa aos limites da foto decodificada. A supressão de máximos (NMS) compara caixas da mesma classe no espaço do modelo e descarta duplicatas com IoU acima de 0,45, preservando a de maior confiança.
 
 **Vantagens e limites.** A geometria da imagem é preservada e a mesma confiança mínima pode ser usada pelo detector e pelo núcleo. O IoU da NMS mede a semelhança entre duas caixas de detecção. A cobertura da rampa continua sendo a fração da área monitorada. Os testes unitários validam a transformação e a NMS sem carregar o modelo. O perfil Maven `modelo-real` testa uma foto licenciada com o modelo real e verifica a posição da caixa contra uma referência visual.
+
+## 06 — Comando de terminal e cópia anotada
+
+**Problema.** Precisamos executar a mesma análise com regiões diferentes e permitir que a pessoa inspecione as caixas na imagem.
+
+**Alternativas.** Executar só pela IDE, usar um comando Maven que monte o classpath a cada análise ou gerar um JAR executável com as bibliotecas separadas. Para a imagem processada, consideramos salvar automaticamente ou exigir um caminho de saída.
+
+**Decisão.** `mvn package` configura a classe `Main` no manifesto do JAR e reúne as dependências em `target/lib`. `OpcoesTerminal` lê a região e os critérios. O núcleo devolve a lista de detecções e os objetos sinalizados em uma única análise para o terminal e a anotação compartilharem os mesmos dados. Quando recebe `--saida`, o OpenCV desenha em uma cópia e a grava em um arquivo novo. O código de saída distingue falha de análise de falha na gravação. [Maven Dependency Plugin](https://maven.apache.org/plugins-archives/maven-dependency-plugin-3.9.0/copy-dependencies-mojo.html) · [OpenCV 4.9 para Java](https://docs.opencv.org/4.9.0/javadoc/org/opencv/imgcodecs/Imgcodecs.html)
+
+**Vantagens e limites.** A execução usa `java -jar` sem depender do IntelliJ ou de um framework de terminal. O JAR precisa ficar junto à pasta `lib`. As caixas e a região são identificadas com rótulos e contornos. A saída aceita PNG e JPEG e exige um caminho novo.

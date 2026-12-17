@@ -42,7 +42,9 @@ Uma análise válida pode retornar zero detecções. `LIVRE` descreve o que a an
 
 Imagem inválida, região fora dos limites, modelo indisponível e falha de inferência resultam em `INDETERMINADO`, com uma mensagem que indique a causa. Assim, uma falha fica distinta de uma análise válida que retorna zero detecções.
 
-O núcleo valida as dimensões recebidas e os limites da região antes da detecção. Dimensões não positivas do retângulo são rejeitadas ao construí-lo. A infraestrutura sinaliza erros ao abrir uma imagem ou um modelo e rejeita tensores incompatíveis. A entrada pelo terminal vai apresentar essas falhas como `INDETERMINADO`.
+O núcleo valida as dimensões recebidas e os limites da região antes da detecção. Dimensões não positivas do retângulo são rejeitadas ao construí-lo. A infraestrutura sinaliza erros ao abrir uma imagem ou um modelo e rejeita tensores incompatíveis. O terminal apresenta essas falhas como `INDETERMINADO` com código de saída `2`.
+
+O programa só grava uma imagem anotada quando a análise é válida e `--saida` é informado. A cópia mantém as dimensões da imagem decodificada e usa rótulos para identificar a região e os objetos. Se a gravação falhar, o terminal mantém o resultado da análise e informa o erro de saída com código `3`.
 
 ## Exemplos para a implementação
 
@@ -60,3 +62,4 @@ O núcleo valida as dimensões recebidas e os limites da região antes da detec�
 - 17/12/2026 · A fundação registra as regras RN01 a RN08 e os limites experimentais. A implementação e a validação em testes estão previstas para as próximas etapas.
 - 17/12/2026 · O núcleo implementa a cobertura e os filtros. Os testes simulam falhas de detecção e verificam o comportamento ao configurar cobertura mínima zero.
 - 17/12/2026 · O adaptador YOLO11n começa a fornecer detecções em pixels da imagem original. A regra de cobertura usa as caixas remapeadas e recortadas nos limites da foto.
+- 17/12/2026 · O terminal passa a aceitar a região em pixels, a mostrar os estados da análise e a gravar anotações sob solicitação.
