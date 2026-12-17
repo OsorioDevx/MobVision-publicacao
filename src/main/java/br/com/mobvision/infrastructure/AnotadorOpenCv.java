@@ -17,6 +17,8 @@ import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -64,23 +66,29 @@ public final class AnotadorOpenCv {
                 .map(ResultadoAnalise.Obstrucao::deteccao).collect(Collectors.toSet());
         for (Deteccao deteccao : resultado.deteccoes()) {
             if (!obstrucoes.contains(deteccao)) {
-                Retangulo caixa = deteccao.caixa();
-                contorno(imagem, caixa, DETECCAO, linha);
-                rotulo(imagem, nomeComConfianca(deteccao), caixa.x(), caixa.y() - linha, escala);
+                contorno(imagem, deteccao.caixa(), DETECCAO, linha);
             }
         }
+        for (ResultadoAnalise.Obstrucao obstrucao : resultado.obstrucoes()) {
+            contorno(imagem, obstrucao.deteccao().caixa(), OBSTRUCAO, linha * 2);
+        }
+        contorno(imagem, regiao, REGIAO, linha);
 
+        List<Retangulo> rotulos = new ArrayList<>();
+        rotulo(imagem, rotulos, "Regiao monitorada", regiao.x(), regiao.y() + regiao.altura() - linha, escala);
         for (ResultadoAnalise.Obstrucao obstrucao : resultado.obstrucoes()) {
             Deteccao deteccao = obstrucao.deteccao();
             Retangulo caixa = deteccao.caixa();
-            contorno(imagem, caixa, OBSTRUCAO, linha * 2);
             String texto = "Possivel obstrucao - " + nomeComConfianca(deteccao)
                     + String.format(Locale.ROOT, " / cobertura %.1f%%", obstrucao.cobertura() * 100);
-            rotulo(imagem, texto, caixa.x(), caixa.y() - linha, escala);
+            rotulo(imagem, rotulos, texto, caixa.x(), caixa.y() - linha, escala);
         }
-
-        contorno(imagem, regiao, REGIAO, linha);
-        rotulo(imagem, "Regiao monitorada", regiao.x(), regiao.y() + regiao.altura() - linha, escala);
+        for (Deteccao deteccao : resultado.deteccoes()) {
+            if (!obstrucoes.contains(deteccao)) {
+                Retangulo caixa = deteccao.caixa();
+                rotulo(imagem, rotulos, nomeComConfianca(deteccao), caixa.x(), caixa.y() - linha, escala);
+            }
+        }
     }
 
     private static String nomeComConfianca(Deteccao deteccao) {
@@ -93,17 +101,47 @@ public final class AnotadorOpenCv {
         Imgproc.rectangle(imagem, inicio, fim, cor, linha);
     }
 
-    private static void rotulo(Mat imagem, String texto, int xDesejado, int yDesejado, double escala) {
+    private static void rotulo(Mat imagem, List<Retangulo> rotulos, String texto, int xDesejado,
+                               int baseDesejada, double escala) {
         int espessura = Math.max(1, (int) Math.round(escala));
         int margem = 2 * espessura;
         int[] base = new int[1];
         Size tamanho = Imgproc.getTextSize(texto, FONTE, escala, espessura, base);
-        int x = Math.clamp(xDesejado, 0, Math.max(0, imagem.cols() - (int) tamanho.width - 2 * margem));
-        int yMaximo = Math.max(0, imagem.rows() - base[0] - margem - 1);
-        int y = Math.clamp(yDesejado, Math.min(yMaximo, (int) tamanho.height + margem), yMaximo);
-        Imgproc.rectangle(imagem, new Point(x, y - tamanho.height - margem),
-                new Point(x + tamanho.width + 2 * margem, y + base[0] + margem), FUNDO_ROTULO, Imgproc.FILLED);
-        Imgproc.putText(imagem, texto, new Point(x + margem, y), FONTE, escala, DETECCAO, espessura, Imgproc.LINE_AA);
+        int alturaTexto = (int) Math.ceil(tamanho.height);
+        int largura = Math.min(imagem.cols(), (int) Math.ceil(tamanho.width) + 2 * margem);
+        int altura = Math.min(imagem.rows(), alturaTexto + base[0] + 2 * margem + 1);
+        int x = Math.clamp(xDesejado, 0, imagem.cols() - largura);
+        int limiteTopo = imagem.rows() - altura;
+        int topoPreferido = Math.clamp(baseDesejada - alturaTexto - margem, 0, limiteTopo);
+        Retangulo espaco = encontrarEspaco(rotulos, x, largura, altura, topoPreferido, limiteTopo);
+        if (espaco == null && topoPreferido > 0) {
+            espaco = encontrarEspaco(rotulos, x, largura, altura, 0, topoPreferido - 1);
+        }
+        if (espaco == null) {
+            return;
+        }
+
+        rotulos.add(espaco);
+        Point inicio = new Point(espaco.x(), espaco.y());
+        Point fim = new Point(espaco.x() + largura - 1, espaco.y() + altura - 1);
+        Imgproc.rectangle(imagem, inicio, fim, FUNDO_ROTULO, Imgproc.FILLED);
+        Point origemTexto = new Point(espaco.x() + margem, espaco.y() + margem + alturaTexto);
+        Imgproc.putText(imagem, texto, origemTexto, FONTE, escala, DETECCAO, espessura, Imgproc.LINE_AA);
+    }
+
+    private static Retangulo encontrarEspaco(List<Retangulo> rotulos, int x, int largura, int altura,
+                                            int primeiroTopo, int ultimoTopo) {
+        int topo = primeiroTopo;
+        while (topo <= ultimoTopo) {
+            Retangulo candidato = new Retangulo(x, topo, largura, altura);
+            Retangulo sobreposto = rotulos.stream()
+                    .filter(rotulo -> rotulo.areaIntersecao(candidato) > 0).findFirst().orElse(null);
+            if (sobreposto == null) {
+                return candidato;
+            }
+            topo = sobreposto.y() + sobreposto.altura();
+        }
+        return null;
     }
 
     private static void gravarNovoArquivo(Path destino, byte[] dados) throws IOException {
