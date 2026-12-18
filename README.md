@@ -53,7 +53,7 @@ Resultado: LIVRE
 
 O programa retorna código `0` após uma análise válida, `2` para `INDETERMINADO` e `3` quando a análise termina, mas a cópia anotada não pode ser salva.
 
-## Como selecionar a região com o mouse
+## Como analisar pelo JavaFX
 
 Em um ambiente gráfico Linux com GTK 3, abra o seletor JavaFX já com a foto da demonstração.
 
@@ -63,13 +63,15 @@ mvn javafx:run -Djavafx.args=examples/input/rampa-winooski.jpg
 
 Use `mvn javafx:run` para escolher outro arquivo pelo botão **Abrir imagem**. Arraste sobre a rampa e, se quiser ajustar o retângulo pelo teclado, edite `X`, `Y`, `Largura` e `Altura` e escolha **Aplicar coordenadas**. A seleção é mantida em pixels da foto quando a janela muda de tamanho.
 
-O botão **Copiar --regiao** copia o argumento completo para colar no comando de análise. Na foto de Winooski, preencha `215`, `192`, `1000` e `325` para reproduzir exatamente o retângulo da demonstração. A janela serve para escolher a região. A análise em CPU continua disponível pelo comando de terminal descrito acima.
+Depois de selecionar a região, clique em **Analisar região**. A janela usa `models/yolo11n.onnx`, com os limites experimentais de 50% de confiança e 20% de cobertura. O resultado e as caixas aparecem na própria janela. Os contornos tracejados destacam as possíveis obstruções, que também aparecem no resumo com confiança e cobertura.
+
+Na foto de Winooski, preencha `215`, `192`, `1000` e `325` para reproduzir exatamente o retângulo da demonstração. O resultado esperado é `LIVRE`, com duas detecções de carro fora da região. **Copiar --regiao** continua disponível para usar a mesma seleção no terminal.
 
 ## Como rodar os testes
 
 `mvn test` executa os 47 casos unitários de geometria, análise, terminal, interpretação das detecções e conversão da seleção visual para pixels. Os testes usam dados simulados e rodam sem abrir uma janela, carregar uma foto ou executar o modelo. No IntelliJ IDEA, abra o `pom.xml` como projeto Maven e selecione o JDK 21 como SDK do projeto e do executor Maven.
 
-O teste opcional de inferência usa uma foto de ônibus para comparar a caixa detectada com uma referência visual em pixels e verificar o estado `POSSIVEL_OBSTRUCAO` em uma região de teste. A foto de validação fica em `target/integracao` após o download. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+O perfil opcional de inferência verifica o estado `LIVRE` sobre uma cópia da foto de Winooski e `POSSIVEL_OBSTRUCAO` na região de teste da foto do ônibus. Para o ônibus, também compara a caixa detectada com uma referência visual em pixels. A foto do ônibus fica em `target/integracao` após o download. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ```bash
 mkdir -p target/integracao

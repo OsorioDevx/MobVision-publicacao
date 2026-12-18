@@ -8,6 +8,8 @@ A pessoa que executa a análise informa um retângulo em pixels da imagem origin
 
 O seletor visual devolve o retângulo no mesmo formato do terminal. As margens adicionadas à prévia ficam fora da área selecionável. O redimensionamento da janela muda a prévia e preserva as coordenadas da região na foto.
 
+A análise iniciada pela janela usa a região escolhida e os pixels da foto já aberta. A janela aplica os critérios padrão e apresenta o mesmo estado definido para o terminal.
+
 ## RN02 — Detecção de objetos
 
 Cada detecção tem categoria, confiança entre 0 e 1 e uma caixa delimitadora em coordenadas da imagem original. O detector fornece essas informações para o núcleo de negócio.
@@ -44,7 +46,7 @@ Uma análise válida pode retornar zero detecções. `LIVRE` descreve o que a an
 
 Imagem inválida, região fora dos limites, modelo indisponível e falha de inferência resultam em `INDETERMINADO`, com uma mensagem que indique a causa. Assim, uma falha fica distinta de uma análise válida que retorna zero detecções.
 
-O núcleo valida as dimensões recebidas e os limites da região antes da detecção. Dimensões não positivas do retângulo são rejeitadas ao construí-lo. A infraestrutura sinaliza erros ao abrir uma imagem ou um modelo e rejeita tensores incompatíveis. O terminal apresenta essas falhas como `INDETERMINADO` com código de saída `2`.
+O núcleo valida as dimensões recebidas e os limites da região antes da detecção. Dimensões não positivas do retângulo são rejeitadas ao construí-lo. A infraestrutura sinaliza erros ao abrir uma imagem ou um modelo e rejeita tensores incompatíveis. Uma falha na análise é exibida como `INDETERMINADO`. Pelo terminal, esse estado tem código de saída `2`.
 
 O programa só grava uma imagem anotada quando a análise é válida e `--saida` é informado. A cópia mantém as dimensões da imagem decodificada e usa rótulos para identificar a região e os objetos. Se a gravação falhar, o terminal mantém o resultado da análise e informa o erro de saída com código `3`.
 

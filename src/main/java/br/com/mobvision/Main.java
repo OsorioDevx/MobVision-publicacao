@@ -1,18 +1,14 @@
 package br.com.mobvision;
 
-import ai.onnxruntime.OrtException;
-import br.com.mobvision.application.AnalisadorObstrucao;
-import br.com.mobvision.application.DetectorDeObjetos;
 import br.com.mobvision.application.ResultadoAnalise;
 import br.com.mobvision.domain.Deteccao;
 import br.com.mobvision.domain.Retangulo;
+import br.com.mobvision.infrastructure.AnaliseComYolo;
 import br.com.mobvision.infrastructure.AnotadorOpenCv;
 import br.com.mobvision.infrastructure.ImagemOpenCv;
-import br.com.mobvision.infrastructure.Yolo11Detector;
 
 import java.io.IOException;
 import java.io.PrintStream;
-import java.util.List;
 import java.util.Locale;
 
 public final class Main {
@@ -60,9 +56,8 @@ public final class Main {
         }
 
         try (ImagemOpenCv imagem = ImagemOpenCv.abrir(opcoes.imagem())) {
-            var analisador = new AnalisadorObstrucao(opcoes.criterios());
-            ResultadoAnalise resultado = analisador.analisar(imagem.largura(), imagem.altura(), opcoes.regiao(),
-                    () -> detectar(imagem, opcoes));
+            ResultadoAnalise resultado = AnaliseComYolo.analisar(imagem, opcoes.regiao(), opcoes.modelo(),
+                    opcoes.criterios());
             if (resultado.motivo().isPresent()) {
                 return indeterminado(erros, resultado.motivo().orElseThrow());
             }
@@ -80,15 +75,6 @@ public final class Main {
             return 0;
         } catch (IOException | RuntimeException | LinkageError falha) {
             return indeterminado(erros, detalhe(falha));
-        }
-    }
-
-    private static List<Deteccao> detectar(ImagemOpenCv imagem, OpcoesTerminal opcoes)
-            throws DetectorDeObjetos.FalhaDeteccao {
-        try (var yolo = new Yolo11Detector(opcoes.modelo())) {
-            return yolo.paraImagem(imagem, opcoes.criterios().confiancaMinima()).detectar();
-        } catch (IOException | OrtException | LinkageError falha) {
-            throw new DetectorDeObjetos.FalhaDeteccao("Problema no modelo ONNX. " + detalhe(falha), falha);
         }
     }
 

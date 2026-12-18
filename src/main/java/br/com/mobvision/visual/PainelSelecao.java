@@ -1,5 +1,6 @@
 package br.com.mobvision.visual;
 
+import br.com.mobvision.application.ResultadoAnalise;
 import br.com.mobvision.domain.Retangulo;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleRole;
@@ -18,6 +19,7 @@ final class PainelSelecao extends Region {
     private final Canvas tela = new Canvas();
     private Image imagem;
     private Retangulo regiao;
+    private ResultadoAnalise resultado;
     private Point2D inicioSelecao;
 
     PainelSelecao(Consumer<Retangulo> aoSelecionar) {
@@ -51,11 +53,17 @@ final class PainelSelecao extends Region {
     void mostrar(Image imagem) {
         this.imagem = imagem;
         inicioSelecao = null;
+        resultado = null;
         selecionar(null);
     }
 
     void selecionar(Retangulo regiao) {
         this.regiao = regiao;
+        desenhar(regiao);
+    }
+
+    void mostrarResultado(ResultadoAnalise resultado) {
+        this.resultado = resultado;
         desenhar(regiao);
     }
 
@@ -109,5 +117,26 @@ final class PainelSelecao extends Region {
             desenho.setLineWidth(2);
             desenho.strokeRect(x, y, larguraCaixa, alturaCaixa);
         }
+
+        if (resultado != null) {
+            desenho.setStroke(Color.WHITESMOKE);
+            desenho.setLineWidth(2);
+            for (var deteccao : resultado.deteccoes()) {
+                contorno(desenho, deteccao.caixa(), ajuste);
+            }
+            desenho.setStroke(Color.rgb(255, 186, 82));
+            desenho.setLineWidth(3);
+            desenho.setLineDashes(8, 4);
+            for (var obstrucao : resultado.obstrucoes()) {
+                contorno(desenho, obstrucao.deteccao().caixa(), ajuste);
+            }
+            desenho.setLineDashes();
+        }
+    }
+
+    private static void contorno(GraphicsContext desenho, Retangulo caixa, EnquadramentoImagem ajuste) {
+        double escala = ajuste.escala();
+        desenho.strokeRect(ajuste.esquerda() + caixa.x() * escala, ajuste.topo() + caixa.y() * escala,
+                caixa.largura() * escala, caixa.altura() * escala);
     }
 }

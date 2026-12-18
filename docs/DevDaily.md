@@ -53,3 +53,11 @@
 - A janela foi testada em um monitor virtual Xvfb após a primeira tentativa encontrar indisponibilidade do socket X11 no ambiente restrito. Com a foto real de Winooski, o arraste e a cópia produziram `--regiao 215,193,1001,325`. O terminal aceitou esse argumento e retornou `LIVRE`, com dois carros detectados ao fundo.
 - O ajuste pelo teclado produziu `--regiao 215,192,1000,325`, igual ao roteiro da demonstração. A cópia manteve esse valor após redimensionar a janela de 1160 × 720 para 970 × 650. Uma largura que excedia a foto foi rejeitada com uma mensagem e sem gerar um novo argumento.
 - `mvn test` passou com 47 casos unitários. `mvn -Pmodelo-real verify` passou com os mesmos 47 casos e um teste de inferência real em CPU.
+
+## 17/12/2026 Etapa 6 · Análise na janela
+
+- O seletor de região foi enviado para a `main` do repositório privado no GitHub.
+- O botão **Analisar região** passou a executar a inferência em segundo plano com uma cópia da foto em memória. O terminal e o JavaFX usam o mesmo fluxo de análise. A janela mostra o estado, as detecções e as possíveis obstruções. Editar as coordenadas remove o resultado anterior.
+- No teste gráfico com Winooski, a janela mostrou o progresso e retornou `LIVRE`. As duas caixas de carro ficaram fora da região `(215, 192, 1000, 325)`. O terminal devolveu o mesmo estado com as mesmas coordenadas.
+- Em um diretório de teste sem o ONNX, o JavaFX retornou `INDETERMINADO` e informou o caminho esperado. Com o modelo disponível, uma nova análise na mesma janela voltou a retornar `LIVRE`.
+- `mvn test` passou com 47 casos unitários. `mvn -Pmodelo-real verify` também passou com dois testes de inferência em CPU, incluindo a análise da cópia de Winooski depois de fechar a imagem da qual ela veio.

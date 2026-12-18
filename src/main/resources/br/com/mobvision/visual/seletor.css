@@ -42,10 +42,33 @@
 
 .lateral {
     -fx-padding: 18px;
+}
+
+.lateral-rolavel {
+    -fx-padding: 0;
     -fx-background-color: #ffffff;
     -fx-background-radius: 8px;
     -fx-border-color: #d3dfdd;
     -fx-border-radius: 8px;
+}
+
+.lateral-rolavel > .viewport {
+    -fx-background-color: transparent;
+}
+
+.resultado-analise {
+    -fx-background-color: #e8f5ef;
+    -fx-background-radius: 5px;
+    -fx-padding: 10px;
+}
+
+.resultado-analise:atencao {
+    -fx-background-color: #fff3df;
+}
+
+.estado-analise {
+    -fx-text-fill: #153d33;
+    -fx-font-weight: bold;
 }
 
 .titulo-painel {

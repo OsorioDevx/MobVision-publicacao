@@ -38,6 +38,10 @@ public final class ImagemOpenCv implements AutoCloseable {
         return pixels.rows();
     }
 
+    public ImagemOpenCv copiar() {
+        return new ImagemOpenCv(pixels.clone());
+    }
+
     public byte[] copiarPixelsBgra() {
         byte[] dados = new byte[Math.multiplyExact(Math.multiplyExact(largura(), altura()), 4)];
         Mat bgra = new Mat();

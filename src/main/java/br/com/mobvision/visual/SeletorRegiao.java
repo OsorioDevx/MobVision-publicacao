@@ -1,14 +1,22 @@
 package br.com.mobvision.visual;
 
+import br.com.mobvision.application.ResultadoAnalise;
+import br.com.mobvision.domain.CriteriosObstrucao;
 import br.com.mobvision.domain.Retangulo;
+import br.com.mobvision.infrastructure.AnaliseComYolo;
 import br.com.mobvision.infrastructure.ImagemOpenCv;
 import javafx.application.Application;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.concurrent.Task;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
@@ -33,6 +41,7 @@ import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 
 public final class SeletorRegiao extends Application {
     private static final PseudoClass ERRO = PseudoClass.getPseudoClass("erro");
@@ -46,26 +55,29 @@ public final class SeletorRegiao extends Application {
     private final Label dimensoes = new Label();
     private final Label mensagem = new Label();
     private final Label convite = new Label("Abra uma foto para marcar a rampa");
+    private final PainelResultado painelResultado = new PainelResultado();
+    private final BooleanProperty fotoAberta = new SimpleBooleanProperty();
+    private final BooleanProperty analisando = new SimpleBooleanProperty();
     private final PainelSelecao painel = new PainelSelecao(regiao -> {
         atualizarSelecao(regiao);
         informar("Seleção atualizada.", false);
     });
 
-    private VBox controles;
     private Path caminhoAtual;
-    private int larguraImagem;
-    private int alturaImagem;
+    private ImagemOpenCv imagemAtual;
+    private Retangulo regiaoAtual;
 
     @Override
     public void start(Stage janela) {
         Button abrir = new Button("Abrir imagem…");
         abrir.setId("abrir-imagem");
         abrir.setOnAction(evento -> escolherImagem(janela));
+        abrir.disableProperty().bind(analisando);
         Region espacoCabecalho = new Region();
         HBox.setHgrow(espacoCabecalho, Priority.ALWAYS);
         Label nome = new Label("MobVision");
         nome.getStyleClass().add("marca");
-        Label tarefa = new Label("Seleção da região da rampa");
+        Label tarefa = new Label("Análise de acessibilidade urbana");
         tarefa.getStyleClass().add("tarefa");
         HBox cabecalho = new HBox(20, new VBox(2, nome, tarefa), espacoCabecalho, abrir);
         cabecalho.getStyleClass().add("cabecalho");
@@ -73,6 +85,7 @@ public final class SeletorRegiao extends Application {
 
         StackPane quadro = new StackPane(painel, convite);
         painel.setId("painel-selecao");
+        painel.mouseTransparentProperty().bind(analisando);
         convite.setMouseTransparent(true);
         convite.getStyleClass().add("convite");
         quadro.getStyleClass().add("quadro");
@@ -93,7 +106,7 @@ public final class SeletorRegiao extends Application {
         Scene cena = new Scene(raiz, 1160, 720);
         cena.getStylesheets().add(SeletorRegiao.class.getResource("seletor.css").toExternalForm());
         cena.getAccelerators().put(new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN), abrir::fire);
-        janela.setTitle("MobVision · Seleção de região");
+        janela.setTitle("MobVision · Análise de imagem");
         janela.setMinWidth(820);
         janela.setMinHeight(560);
         janela.setScene(cena);
@@ -111,7 +124,7 @@ public final class SeletorRegiao extends Application {
         }
     }
 
-    private VBox criarControles() {
+    private ScrollPane criarControles() {
         Label titulo = new Label("Região monitorada");
         titulo.getStyleClass().add("titulo-painel");
         Label orientacao = new Label("Arraste na foto ou informe as coordenadas em pixels.");
@@ -141,6 +154,20 @@ public final class SeletorRegiao extends Application {
             informar("Seleção limpa.", false);
         });
 
+        Button analisar = new Button("Analisar região");
+        analisar.setId("analisar-regiao");
+        analisar.getStyleClass().add("acao-principal");
+        analisar.setMaxWidth(Double.MAX_VALUE);
+        analisar.setOnAction(evento -> analisarRegiao());
+        HBox.setHgrow(analisar, Priority.ALWAYS);
+        ProgressIndicator progresso = new ProgressIndicator();
+        progresso.setPrefSize(22, 22);
+        progresso.setMaxSize(22, 22);
+        progresso.visibleProperty().bind(analisando);
+        progresso.managedProperty().bind(progresso.visibleProperty());
+        HBox linhaAnalise = new HBox(10, analisar, progresso);
+        linhaAnalise.setAlignment(Pos.CENTER_LEFT);
+
         Label rotulo = new Label("Argumento para o terminal");
         rotulo.setLabelFor(argumento);
         argumento.setId("argumento-terminal");
@@ -148,20 +175,27 @@ public final class SeletorRegiao extends Application {
         argumento.setPromptText("--regiao x,y,largura,altura");
         Button copiar = new Button("Copiar --regiao");
         copiar.setId("copiar-regiao");
-        copiar.getStyleClass().add("acao-principal");
         copiar.setMaxWidth(Double.MAX_VALUE);
         copiar.setOnAction(evento -> copiarArgumento());
-        controles = new VBox(12, campos, new HBox(8, aplicar, limpar), new VBox(6, rotulo, argumento, copiar));
-        controles.setDisable(true);
+        VBox controles = new VBox(12, campos, new HBox(8, aplicar, limpar), linhaAnalise);
+        controles.disableProperty().bind(fotoAberta.not().or(analisando));
+        VBox exportacao = new VBox(6, rotulo, argumento, copiar);
+        exportacao.disableProperty().bind(controles.disableProperty());
 
         mensagem.setId("mensagem");
         mensagem.setWrapText(true);
-        VBox lateral = new VBox(14, titulo, orientacao, controles, mensagem);
+        mensagem.visibleProperty().bind(mensagem.textProperty().isNotEmpty());
+        mensagem.managedProperty().bind(mensagem.visibleProperty());
+        VBox lateral = new VBox(14, titulo, orientacao, controles, mensagem, painelResultado, exportacao);
         lateral.getStyleClass().add("lateral");
-        lateral.setPrefWidth(310);
-        lateral.setMinWidth(310);
-        lateral.setMaxWidth(310);
-        return lateral;
+        ScrollPane rolagem = new ScrollPane(lateral);
+        rolagem.getStyleClass().add("lateral-rolavel");
+        rolagem.setFitToWidth(true);
+        rolagem.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        rolagem.setPrefWidth(328);
+        rolagem.setMinWidth(328);
+        rolagem.setMaxWidth(328);
+        return rolagem;
     }
 
     private VBox campo(String nome, String id, TextField entrada) {
@@ -170,7 +204,10 @@ public final class SeletorRegiao extends Application {
         entrada.setId(id);
         entrada.setPrefColumnCount(5);
         entrada.setOnAction(evento -> aplicarCampos());
-        entrada.textProperty().addListener((observavel, anterior, atual) -> argumento.clear());
+        entrada.textProperty().addListener((observavel, anterior, atual) -> {
+            argumento.clear();
+            limparResultado();
+        });
         return new VBox(5, rotulo, entrada);
     }
 
@@ -193,26 +230,33 @@ public final class SeletorRegiao extends Application {
     }
 
     private void abrirImagem(Path caminho) {
-        try (ImagemOpenCv original = ImagemOpenCv.abrir(caminho)) {
+        ImagemOpenCv original = null;
+        try {
+            original = ImagemOpenCv.abrir(caminho);
             int larguraFoto = original.largura();
             int alturaFoto = original.altura();
             WritableImage previa = new WritableImage(larguraFoto, alturaFoto);
             previa.getPixelWriter().setPixels(0, 0, larguraFoto, alturaFoto, PixelFormat.getByteBgraInstance(),
                     original.copiarPixelsBgra(), 0, larguraFoto * 4);
 
+            fecharImagem();
+            imagemAtual = original;
+            original = null;
             caminhoAtual = caminho;
-            larguraImagem = larguraFoto;
-            alturaImagem = alturaFoto;
             painel.mostrar(previa);
             arquivo.setText(caminho.getFileName().toString());
             dimensoes.setText(larguraFoto + " × " + alturaFoto + " px");
             convite.setVisible(false);
-            controles.setDisable(false);
+            fotoAberta.set(true);
             atualizarSelecao(null);
             informar("", false);
         } catch (IOException | RuntimeException | LinkageError falha) {
             String detalhe = falha.getMessage();
             informar(detalhe == null ? "Não foi possível abrir a imagem." : detalhe, true);
+        } finally {
+            if (original != null) {
+                original.close();
+            }
         }
     }
 
@@ -220,7 +264,7 @@ public final class SeletorRegiao extends Application {
         try {
             Retangulo regiao = new Retangulo(Integer.parseInt(x.getText().strip()), Integer.parseInt(y.getText().strip()),
                     Integer.parseInt(largura.getText().strip()), Integer.parseInt(altura.getText().strip()));
-            if (!regiao.cabeNaImagem(larguraImagem, alturaImagem)) {
+            if (!regiao.cabeNaImagem(imagemAtual.largura(), imagemAtual.altura())) {
                 informar("A região precisa caber na imagem.", true);
                 return false;
             }
@@ -236,6 +280,10 @@ public final class SeletorRegiao extends Application {
     }
 
     private void atualizarSelecao(Retangulo regiao) {
+        if (!Objects.equals(regiaoAtual, regiao)) {
+            limparResultado();
+        }
+        regiaoAtual = regiao;
         painel.selecionar(regiao);
         if (regiao == null) {
             List.of(x, y, largura, altura, argumento).forEach(TextField::clear);
@@ -246,6 +294,70 @@ public final class SeletorRegiao extends Application {
             altura.setText(Integer.toString(regiao.altura()));
             argumento.setText("--regiao %d,%d,%d,%d".formatted(regiao.x(), regiao.y(), regiao.largura(), regiao.altura()));
         }
+    }
+
+    private void analisarRegiao() {
+        if (!aplicarCampos()) {
+            return;
+        }
+
+        limparResultado();
+        ImagemOpenCv copia;
+        try {
+            copia = imagemAtual.copiar();
+        } catch (RuntimeException | LinkageError falha) {
+            painelResultado.mostrarFalha("Não foi possível preparar a foto. " + detalhe(falha));
+            return;
+        }
+        Retangulo regiao = regiaoAtual;
+        Task<ResultadoAnalise> tarefa = new Task<>() {
+            @Override
+            protected ResultadoAnalise call() {
+                try (copia) {
+                    return AnaliseComYolo.analisar(copia, regiao, AnaliseComYolo.MODELO_PADRAO,
+                            CriteriosObstrucao.padrao());
+                }
+            }
+        };
+        tarefa.setOnSucceeded(evento -> {
+            analisando.set(false);
+            informar("", false);
+            ResultadoAnalise resultado = tarefa.getValue();
+            painelResultado.mostrar(resultado);
+            painel.mostrarResultado(resultado);
+        });
+        tarefa.setOnFailed(evento -> {
+            analisando.set(false);
+            informar("", false);
+            painelResultado.mostrarFalha(detalhe(tarefa.getException()));
+        });
+        analisando.set(true);
+        informar("Analisando imagem…", false);
+        Thread.ofPlatform().name("mobvision-inferencia").daemon(false).start(tarefa);
+    }
+
+    private void limparResultado() {
+        if (painelResultado.isVisible()) {
+            painelResultado.setVisible(false);
+            painel.mostrarResultado(null);
+        }
+    }
+
+    @Override
+    public void stop() {
+        fecharImagem();
+    }
+
+    private void fecharImagem() {
+        if (imagemAtual != null) {
+            imagemAtual.close();
+            imagemAtual = null;
+        }
+    }
+
+    private static String detalhe(Throwable falha) {
+        String mensagem = falha.getMessage();
+        return mensagem == null || mensagem.isBlank() ? falha.getClass().getSimpleName() : mensagem;
     }
 
     private void copiarArgumento() {

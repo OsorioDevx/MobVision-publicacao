@@ -81,3 +81,13 @@
 **Decisão.** O seletor em JavaFX abre a imagem pelo mesmo leitor OpenCV do terminal. Assim, a prévia e a análise usam as mesmas dimensões e orientação após a decodificação. A foto cabe no painel mantendo a proporção e pode ganhar margens em dois lados. Ao terminar o arraste, o seletor desconta as margens, divide pela escala e arredonda as bordas para incluir os pixels parcialmente selecionados. O retângulo fica armazenado em pixels da foto e é redesenhado quando a janela muda de tamanho. [API JavaFX 21](https://openjfx.io/javadoc/21/)
 
 **Vantagens e limites.** Os quatro campos permitem ajustar a região pelo teclado e o botão de cópia entrega o `--regiao` ao comando existente. A geometria pode ser testada sem abrir uma janela. O seletor usa `org.openjfx:javafx-controls` 21.0.13 do OpenJFX, sob GPLv2 com a Classpath Exception. A execução foi validada no Linux com GTK 3. [Projeto OpenJFX](https://github.com/openjdk/jfx) · [Notas do OpenJFX 21](https://gluonhq.com/products/javafx/openjfx-21-release-notes/)
+
+## 09 — Análise em segundo plano no JavaFX
+
+**Problema.** A inferência deve usar a mesma foto e região que aparecem na janela. Abrir o modelo e executá-lo na linha de execução dos eventos do JavaFX pode congelar a interface.
+
+**Alternativas.** Chamar o comando de terminal em outro processo, montar um fluxo de análise só para a janela ou compartilhar a análise do terminal em uma `Task` do JavaFX.
+
+**Decisão.** A classe `AnaliseComYolo` liga o detector ao núcleo e atende ao terminal e à janela. A janela captura o retângulo e uma cópia da imagem decodificada em memória no clique de análise. `Task` roda esse trabalho em segundo plano e entrega o resultado para a janela. Enquanto a tarefa está ativa, os controles de edição ficam indisponíveis e a janela mostra progresso. Uma mudança posterior de foto ou das coordenadas limpa o resultado exibido. [JavaFX Task](https://openjfx.io/javadoc/21/javafx.graphics/javafx/concurrent/Task.html)
+
+**Vantagens e limites.** O fluxo reutiliza as regras existentes e a cópia garante que os pixels analisados correspondam à prévia, mesmo se o arquivo mudar em disco. A cópia é liberada pela tarefa ao terminar. A janela usa o modelo e os critérios padrão, enquanto o terminal oferece parâmetros para configurações diferentes.

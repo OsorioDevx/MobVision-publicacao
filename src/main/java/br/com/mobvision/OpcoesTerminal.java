@@ -2,6 +2,7 @@ package br.com.mobvision;
 
 import br.com.mobvision.domain.CriteriosObstrucao;
 import br.com.mobvision.domain.Retangulo;
+import br.com.mobvision.infrastructure.AnaliseComYolo;
 import br.com.mobvision.infrastructure.Yolo11Detector;
 
 import java.nio.file.Path;
@@ -32,7 +33,7 @@ record OpcoesTerminal(Path imagem, Retangulo regiao, Path modelo, Path saida, Cr
 
         Path imagem = Path.of(obrigatoria(valores, "--imagem"));
         Retangulo regiao = lerRegiao(obrigatoria(valores, "--regiao"));
-        Path modelo = Path.of(valores.getOrDefault("--modelo", "models/yolo11n.onnx"));
+        Path modelo = valores.containsKey("--modelo") ? Path.of(valores.get("--modelo")) : AnaliseComYolo.MODELO_PADRAO;
         String caminhoSaida = valores.get("--saida");
         Path saida = caminhoSaida == null ? null : Path.of(caminhoSaida);
 

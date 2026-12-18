@@ -1,14 +1,16 @@
 package br.com.mobvision.infrastructure;
 
-import br.com.mobvision.application.AnalisadorObstrucao;
 import br.com.mobvision.application.ResultadoAnalise;
 import br.com.mobvision.domain.CriteriosObstrucao;
+import br.com.mobvision.domain.Deteccao;
 import br.com.mobvision.domain.Retangulo;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 
+import static br.com.mobvision.application.ResultadoAnalise.Estado.LIVRE;
 import static br.com.mobvision.application.ResultadoAnalise.Estado.POSSIVEL_OBSTRUCAO;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -23,13 +25,10 @@ class Yolo11DetectorIT {
         Retangulo regiaoTeste = new Retangulo(600, 1200, 900, 600);
         CriteriosObstrucao criterios = CriteriosObstrucao.padrao();
 
-        try (ImagemOpenCv imagem = ImagemOpenCv.abrir(foto);
-             Yolo11Detector yolo = new Yolo11Detector(modelo)) {
+        try (ImagemOpenCv imagem = ImagemOpenCv.abrir(foto)) {
             assertEquals(4032, imagem.largura());
             assertEquals(3024, imagem.altura());
-            ResultadoAnalise resultado = new AnalisadorObstrucao(criterios).analisar(
-                    imagem.largura(), imagem.altura(), regiaoTeste,
-                    yolo.paraImagem(imagem, criterios.confiancaMinima()));
+            ResultadoAnalise resultado = AnaliseComYolo.analisar(imagem, regiaoTeste, modelo, criterios);
 
             assertEquals(POSSIVEL_OBSTRUCAO, resultado.estado(), resultado::toString);
             ResultadoAnalise.Obstrucao onibus = resultado.obstrucoes().stream()
@@ -41,6 +40,24 @@ class Yolo11DetectorIT {
             assertTrue(caixa.fracaoCobertaPor(referencia) >= 0.80, caixa::toString);
             System.out.printf(Locale.ROOT, "YOLO11n CPU | bus | confiança %.2f%% | %s | cobertura %.2f%%%n",
                     onibus.deteccao().confianca() * 100, caixa, onibus.cobertura() * 100);
+        }
+    }
+
+    @Test
+    void analisaACopiaDaFotoDeWinooskiDepoisDeFecharAImagemOriginal() throws Exception {
+        Path modelo = Path.of(System.getProperty("mobvision.modelo", AnaliseComYolo.MODELO_PADRAO.toString()));
+        Retangulo rampa = new Retangulo(215, 192, 1000, 325);
+        ImagemOpenCv copia;
+        try (ImagemOpenCv original = ImagemOpenCv.abrir(Path.of("examples/input/rampa-winooski.jpg"))) {
+            copia = original.copiar();
+        }
+
+        try (copia) {
+            ResultadoAnalise resultado = AnaliseComYolo.analisar(copia, rampa, modelo, CriteriosObstrucao.padrao());
+
+            assertEquals(LIVRE, resultado.estado(), resultado::toString);
+            assertEquals(List.of("car", "car"), resultado.deteccoes().stream().map(Deteccao::categoria).toList());
+            assertTrue(resultado.deteccoes().stream().noneMatch(deteccao -> rampa.areaIntersecao(deteccao.caixa()) > 0));
         }
     }
 }
