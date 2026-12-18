@@ -7,7 +7,12 @@ import br.com.mobvision.domain.CriteriosObstrucao;
 import br.com.mobvision.domain.Retangulo;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntConsumer;
@@ -31,11 +36,11 @@ public final class AnaliseVideo {
             throws IOException, InterruptedException {
         var criterios = CriteriosObstrucao.padrao();
         var analisador = new AnalisadorObstrucao(criterios);
-        int analisados = 0;
+        Origem origem = Origem.ler(arquivo);
+        List<ResultadoAnalise> amostras = new ArrayList<>();
         int sinalizados = 0;
         int segundoExibido = 0;
         Quadro quadroExibido = null;
-        ResultadoAnalise analiseExibida = null;
 
         try (var leitor = new LeitorVideo(arquivo, false); var yolo = new Yolo11Detector(modelo)) {
             while (!cancelado.getAsBoolean()) {
@@ -49,20 +54,20 @@ public final class AnaliseVideo {
                     var resultado = analisador.analisar(largura, altura, regiao,
                             yolo.paraImagem(quadro, criterios.confiancaMinima()));
                     if (resultado.motivo().isPresent()) {
-                        throw new IOException("Falha na amostra de %d s. ".formatted(analisados)
+                        throw new IOException("Falha na amostra de %d s. ".formatted(amostras.size())
                                 + resultado.motivo().orElseThrow());
                     }
 
                     boolean sinalizado = resultado.estado() == ResultadoAnalise.Estado.POSSIVEL_OBSTRUCAO;
-                    if (analisados == 0 || (sinalizado && sinalizados == 0)) {
+                    if (amostras.isEmpty() || (sinalizado && sinalizados == 0)) {
                         quadroExibido = Quadro.copiarDe(quadro);
-                        analiseExibida = resultado;
-                        segundoExibido = analisados;
+                        segundoExibido = amostras.size();
                     }
                     if (sinalizado) {
                         sinalizados++;
                     }
-                    progresso.accept(++analisados);
+                    amostras.add(resultado);
+                    progresso.accept(amostras.size());
                 }
             }
         } catch (OrtException falha) {
@@ -72,10 +77,11 @@ public final class AnaliseVideo {
         if (cancelado.getAsBoolean()) {
             throw new CancellationException("Análise de vídeo cancelada.");
         }
-        if (analisados == 0) {
+        if (amostras.isEmpty()) {
             throw new IOException("O vídeo não contém quadros para analisar.");
         }
-        return new Resultado(analisados, sinalizados, segundoExibido, quadroExibido, analiseExibida);
+        origem.verificar();
+        return new Resultado(origem, regiao, amostras, sinalizados, segundoExibido, quadroExibido);
     }
 
     public record Quadro(int largura, int altura, byte[] pixelsBgra) {
@@ -84,7 +90,32 @@ public final class AnaliseVideo {
         }
     }
 
-    public record Resultado(int analisados, int sinalizados, int segundoExibido, Quadro quadroExibido,
-                            ResultadoAnalise analiseExibida) {
+    public record Origem(Path arquivo, long tamanho, FileTime modificacao, Object identificador) {
+        static Origem ler(Path arquivo) throws IOException {
+            Path absoluto = arquivo.toAbsolutePath();
+            var atributos = Files.readAttributes(absoluto, BasicFileAttributes.class);
+            return new Origem(absoluto, atributos.size(), atributos.lastModifiedTime(), atributos.fileKey());
+        }
+
+        void verificar() throws IOException {
+            if (!equals(ler(arquivo))) {
+                throw new IOException("O arquivo do vídeo mudou. Abra o vídeo novamente e repita a análise.");
+            }
+        }
+    }
+
+    public record Resultado(Origem origem, Retangulo regiao, List<ResultadoAnalise> amostras,
+                            int sinalizados, int segundoExibido, Quadro quadroExibido) {
+        public Resultado {
+            amostras = List.copyOf(amostras);
+        }
+
+        public int analisados() {
+            return amostras.size();
+        }
+
+        public ResultadoAnalise analiseExibida() {
+            return amostras.get(segundoExibido);
+        }
     }
 }

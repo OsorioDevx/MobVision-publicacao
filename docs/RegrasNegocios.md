@@ -56,6 +56,8 @@ Para um vídeo local, a região escolhida no quadro inicial é aplicada aos dema
 
 O vídeo é sinalizado como `POSSIVEL_OBSTRUCAO` quando pelo menos uma amostra atende aos critérios. `LIVRE` exige uma leitura completa das amostras sem candidatos. Falha de decodificação, mudança nas dimensões dos quadros ou falha de inferência encerram a análise com `INDETERMINADO`. Um cancelamento é apresentado como tal. Eventos entre amostras podem passar despercebidos.
 
+Após uma análise válida, **Salvar vídeo anotado…** permite escolher e confirmar um novo destino em MP4. A cópia mostra a região monitorada e as detecções da amostra com rótulos. As caixas podem ficar defasadas até a próxima amostra se um objeto se mover. A origem e arquivos existentes são preservados. Alterar a região ou abrir outra mídia exige uma nova análise. Uma falha ou o cancelamento da gravação preservam o resultado da análise na janela.
+
 ## Exemplos para a implementação
 
 | Cenário com os limites padrão | Resultado esperado |
@@ -74,3 +76,4 @@ O vídeo é sinalizado como `POSSIVEL_OBSTRUCAO` quando pelo menos uma amostra a
 - 17/12/2026 · O adaptador YOLO11n começa a fornecer detecções em pixels da imagem original. A regra de cobertura usa as caixas remapeadas e recortadas nos limites da foto.
 - 17/12/2026 · O terminal passa a aceitar a região em pixels, a mostrar os estados da análise e a gravar anotações sob solicitação.
 - 18/12/2026 · A análise de vídeo local foi adicionada com amostragem de um quadro por segundo e região fixa.
+- 18/12/2026 · O JavaFX passou a exportar o vídeo anotado sob solicitação, com caixas atualizadas na cadência das amostras.

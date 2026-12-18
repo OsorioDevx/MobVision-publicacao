@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 
 final class LeitorVideo implements AutoCloseable {
+    static final String FORMATOS = "mov,matroska,webm,avi";
     private static final int CABECALHO_BMP = 14;
     private final Process processo;
     private final InputStream quadros;
@@ -26,7 +27,7 @@ final class LeitorVideo implements AutoCloseable {
         }
 
         var comando = new ArrayList<>(List.of("ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror",
-                "-protocol_whitelist", "file,pipe", "-format_whitelist", "mov,matroska,webm,avi",
+                "-protocol_whitelist", "file,pipe", "-format_whitelist", FORMATOS,
                 "-i", arquivo.toAbsolutePath().toString(), "-map", "0:V:0",
                 "-vf", "setpts=PTS-STARTPTS,fps=1:start_time=0:round=up:eof_action=pass"));
         if (apenasPrimeiro) {

@@ -6,6 +6,7 @@ import br.com.mobvision.domain.Retangulo;
 import br.com.mobvision.infrastructure.AnaliseComYolo;
 import br.com.mobvision.infrastructure.AnaliseVideo;
 import br.com.mobvision.infrastructure.AnotadorOpenCv;
+import br.com.mobvision.infrastructure.ExportadorVideo;
 import br.com.mobvision.infrastructure.ImagemOpenCv;
 import javafx.application.Application;
 import javafx.beans.binding.Bindings;
@@ -72,6 +73,7 @@ public final class SeletorRegiao extends Application {
     private final Button cancelarVideo = new Button("Cancelar análise");
     private final AtomicBoolean cancelamento = new AtomicBoolean();
     private final ObjectProperty<ResultadoAnalise> resultadoExportavel = new SimpleObjectProperty<>();
+    private final ObjectProperty<AnaliseVideo.Resultado> videoExportavel = new SimpleObjectProperty<>();
     private final PainelSelecao painel = new PainelSelecao(regiao -> {
         atualizarSelecao(regiao);
         informar("Seleção atualizada.", false);
@@ -195,7 +197,7 @@ public final class SeletorRegiao extends Application {
         cancelarVideo.setOnAction(evento -> {
             cancelamento.set(true);
             cancelarVideo.setDisable(true);
-            informar("Cancelando análise…", false);
+            informar("Cancelando…", false);
         });
 
         Button salvar = new Button("Salvar imagem anotada…");
@@ -205,6 +207,14 @@ public final class SeletorRegiao extends Application {
         salvar.managedProperty().bind(salvar.visibleProperty());
         salvar.disableProperty().bind(ocupado);
         salvar.setOnAction(evento -> salvarImagemAnotada(janela));
+
+        Button salvarVideo = new Button("Salvar vídeo anotado…");
+        salvarVideo.setId("salvar-video-anotado");
+        salvarVideo.setMaxWidth(Double.MAX_VALUE);
+        salvarVideo.visibleProperty().bind(videoExportavel.isNotNull());
+        salvarVideo.managedProperty().bind(salvarVideo.visibleProperty());
+        salvarVideo.disableProperty().bind(ocupado);
+        salvarVideo.setOnAction(evento -> salvarVideoAnotado(janela));
 
         Label rotulo = new Label("Argumento para o terminal");
         rotulo.setLabelFor(argumento);
@@ -234,7 +244,7 @@ public final class SeletorRegiao extends Application {
         linhaMensagem.visibleProperty().bind(mensagem.textProperty().isNotEmpty());
         linhaMensagem.managedProperty().bind(linhaMensagem.visibleProperty());
         VBox lateral = new VBox(14, titulo, orientacao, controles, linhaMensagem, cancelarVideo,
-                painelResultado, salvar, exportacao);
+                painelResultado, salvar, salvarVideo, exportacao);
         lateral.getStyleClass().add("lateral");
         ScrollPane rolagem = new ScrollPane(lateral);
         rolagem.getStyleClass().add("lateral-rolavel");
@@ -424,9 +434,7 @@ public final class SeletorRegiao extends Application {
         Retangulo regiao = regiaoAtual;
         int larguraQuadro = (int) previaAtual.getWidth();
         int alturaQuadro = (int) previaAtual.getHeight();
-        cancelamento.set(false);
-        cancelarVideo.setDisable(false);
-        cancelarVideo.setVisible(true);
+        habilitarCancelamento("Cancelar análise");
 
         Task<AnaliseVideo.Resultado> tarefa = new Task<>() {
             @Override
@@ -448,6 +456,7 @@ public final class SeletorRegiao extends Application {
             painel.selecionar(regiao);
             painel.mostrarResultado(resultado.analiseExibida());
             painelResultado.mostrarVideo(resultado);
+            videoExportavel.set(resultado);
         }, falha -> {
             cancelarVideo.setVisible(false);
             if (falha instanceof CancellationException) {
@@ -461,13 +470,11 @@ public final class SeletorRegiao extends Application {
     private void salvarImagemAnotada(Stage janela) {
         ResultadoAnalise resultado = resultadoExportavel.get();
         Retangulo regiao = regiaoAtual;
-        String nome = caminhoAtual.getFileName().toString();
-        int ponto = nome.lastIndexOf('.');
 
         FileChooser dialogo = new FileChooser();
         dialogo.setTitle("Salvar imagem anotada");
         dialogo.getExtensionFilters().add(new FileChooser.ExtensionFilter("PNG ou JPEG", "*.png", "*.jpg", "*.jpeg"));
-        dialogo.setInitialFileName((ponto > 0 ? nome.substring(0, ponto) : nome) + "-anotada.png");
+        dialogo.setInitialFileName(nomeComSufixo("-anotada.png"));
         usarPastaDaFoto(dialogo);
         File escolhido = dialogo.showSaveDialog(janela);
         if (escolhido == null) {
@@ -499,6 +506,55 @@ public final class SeletorRegiao extends Application {
                 falha -> informar("Falha ao salvar a imagem anotada. " + detalhe(falha), true));
     }
 
+    private void salvarVideoAnotado(Stage janela) {
+        AnaliseVideo.Resultado resultado = videoExportavel.get();
+        FileChooser dialogo = new FileChooser();
+        dialogo.setTitle("Salvar vídeo anotado");
+        dialogo.getExtensionFilters().add(new FileChooser.ExtensionFilter("Vídeo MP4", "*.mp4"));
+        dialogo.setInitialFileName(nomeComSufixo("-anotado.mp4"));
+        usarPastaDaFoto(dialogo);
+        File escolhido = dialogo.showSaveDialog(janela);
+        if (escolhido == null) {
+            return;
+        }
+
+        Path caminho = escolhido.toPath();
+        Path destino = escolhido.getName().lastIndexOf('.') > 0 ? caminho
+                : caminho.resolveSibling(escolhido.getName() + ".mp4");
+        habilitarCancelamento("Cancelar gravação");
+        Task<Void> tarefa = new Task<>() {
+            @Override
+            protected Void call() throws IOException, InterruptedException {
+                ExportadorVideo.salvar(resultado, destino, cancelamento::get);
+                return null;
+            }
+        };
+        executarTarefa(tarefa, "Gravando vídeo anotado…", ignorado -> {
+            cancelarVideo.setVisible(false);
+            informar("Vídeo anotado salvo em " + destino.toAbsolutePath(), false);
+        }, falha -> {
+            cancelarVideo.setVisible(false);
+            if (falha instanceof CancellationException) {
+                informar(detalhe(falha), false);
+            } else {
+                informar("Falha ao salvar o vídeo anotado. " + detalhe(falha), true);
+            }
+        });
+    }
+
+    private String nomeComSufixo(String sufixo) {
+        String nome = caminhoAtual.getFileName().toString();
+        int ponto = nome.lastIndexOf('.');
+        return (ponto > 0 ? nome.substring(0, ponto) : nome) + sufixo;
+    }
+
+    private void habilitarCancelamento(String texto) {
+        cancelamento.set(false);
+        cancelarVideo.setText(texto);
+        cancelarVideo.setDisable(false);
+        cancelarVideo.setVisible(true);
+    }
+
     private <T> void executarTarefa(Task<T> tarefa, String andamento, Consumer<T> aoConcluir,
                                    Consumer<Throwable> aoFalhar) {
         tarefa.setOnSucceeded(evento -> {
@@ -518,6 +574,7 @@ public final class SeletorRegiao extends Application {
 
     private void limparResultado() {
         resultadoExportavel.set(null);
+        videoExportavel.set(null);
         if (painelResultado.isVisible()) {
             painelResultado.setVisible(false);
             if (videoAberto.get()) {

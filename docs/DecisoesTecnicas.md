@@ -111,3 +111,13 @@
 **Decisão.** Usar o executável FFmpeg do sistema e receber os quadros pela saída padrão em memória. `AnaliseVideo` reusa uma sessão ONNX do início ao fim, com uma amostra por segundo. O primeiro quadro serve de prévia. Ao concluir, a janela exibe o primeiro quadro sinalizado ou, se todos estiverem livres, o quadro inicial. A análise roda em segundo plano e pode ser cancelada entre amostras. [Documentação do FFmpeg](https://ffmpeg.org/ffmpeg.html) · [Filtro de amostragem](https://ffmpeg.org/ffmpeg-filters.html#fps)
 
 **Vantagens e limites.** A leitura de vídeo não adiciona dependências Maven nem gera arquivos de quadros. O FFmpeg é instalado separadamente e sua licença depende da compilação distribuída. A região permanece fixa, então movimentos da câmera ou da rampa podem alterar o que o retângulo representa. Uma amostra por segundo reduz o número de inferências e pode perder eventos breves. [Licenciamento do FFmpeg](https://ffmpeg.org/legal.html)
+
+## 12 — Exportação do vídeo anotado sob solicitação
+
+**Problema.** A janela mostra um quadro representativo da análise. Uma cópia em vídeo precisa manter o movimento e permitir conferir em que amostra cada caixa apareceu.
+
+**Alternativas.** Montar um MP4 só com os quadros analisados, repetir a inferência para todos os quadros ou usar os resultados que a análise já produziu para anotar o vídeo na cadência original.
+
+**Decisão.** Guardar em memória as detecções de cada amostra e o retângulo da rampa. Ao confirmar um destino, uma `Task` gera anotações ASS com tempos de início e fim. O FFmpeg desenha essas marcações sobre os quadros e codifica um MP4 em H.264 com a primeira faixa de áudio em AAC, quando presente. O FFprobe permite alinhar os segundos da análise, que começam no primeiro quadro do vídeo, com a linha do tempo compartilhada com o áudio. A gravação usa um arquivo temporário e só cria a cópia no destino após a codificação. [Filtro `ass` do FFmpeg](https://ffmpeg.org/ffmpeg-filters.html#ass) · [Documentação do FFprobe](https://ffmpeg.org/ffprobe.html)
+
+**Vantagens e limites.** A exportação aproveita os resultados da análise e libera a interface para mostrar o andamento e aceitar cancelamento. As caixas representam a última amostra e ficam fixas até a próxima. O vídeo é recodificado, e dimensões ímpares recebem até um pixel de preenchimento na borda para o formato de saída. Enquanto grava, o programa usa espaço em disco para o vídeo temporário. Os executáveis e codificadores são fornecidos pela instalação local do FFmpeg.

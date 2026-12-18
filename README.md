@@ -78,8 +78,11 @@ Com o modelo em `models/yolo11n.onnx` e `ffmpeg` no `PATH`, use **Abrir vídeo�
 1. Marque a rampa no primeiro quadro por arraste ou pelos campos em pixels. Use uma gravação em que a câmera e a rampa mantenham a mesma posição.
 2. Clique em **Analisar vídeo**. O programa analisa um quadro por segundo, a partir de 0 s. O botão **Cancelar análise** interrompe o trabalho entre amostras.
 3. A janela mostra quantos quadros foram analisados e sinalizados. Ela exibe o primeiro quadro sinalizado ou o primeiro quadro analisado quando nenhum atende aos critérios.
+4. Para guardar uma cópia, clique em **Salvar vídeo anotado…** e confirme um novo caminho `.mp4`. Use **Cancelar gravação** para interromper a exportação.
 
-O vídeo é lido localmente, e os quadros usados na análise ficam em memória. Uma obstrução breve pode ocorrer entre duas amostras. Os resultados usam a sobreposição em 2D nos quadros amostrados.
+O vídeo é lido localmente, e os quadros usados na análise ficam em memória. O MP4 preserva a cadência dos quadros e inclui a primeira faixa de áudio, quando presente. A região, as caixas e os rótulos ficam visíveis no vídeo. O rótulo **Amostra** indica o segundo de origem das caixas, que são atualizadas a cada amostra. Uma obstrução breve pode ocorrer entre duas amostras, e um objeto em movimento pode sair da própria caixa nesse intervalo.
+
+Para exportar, a instalação precisa ter também `ffprobe` no `PATH` e oferecer o filtro `ass` e os codificadores `libx264` e `aac`. A exportação foi validada com o FFmpeg 6.1.1. [Filtro de anotações do FFmpeg](https://ffmpeg.org/ffmpeg-filters.html#ass)
 
 Para reproduzir a validação, baixe o vídeo de uma rampa de embarque da Muni em São Francisco e abra o clipe. [Vídeo de Evan0512 no Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Exposed_SF_MUNI_bus_wheelchair_ramp_going_in.webm) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
@@ -107,13 +110,13 @@ curl --fail --location --user-agent 'MobVision educational image validation/1.0'
 mvn -Pmodelo-real verify
 ```
 
-Com o vídeo baixado e o FFmpeg disponível, rode `mvn -Pmodelo-real -Dmobvision.video=target/integracao/rampa-onibus.webm verify` para incluir os testes de vídeo real.
+Com o vídeo baixado e o FFmpeg e o FFprobe disponíveis, rode `mvn -Pmodelo-real -Dmobvision.video=target/integracao/rampa-onibus.webm verify` para testar a análise e a exportação do vídeo real.
 
 ## Privacidade e limites
 
 O MobVision é uma prova de conceito educacional para sinalizar possíveis obstruções. Uma caixa pode cobrir parte da rampa na foto mesmo quando o objeto está atrás dela. Perspectiva, iluminação e objetos ocultos podem provocar falsos positivos e falsos negativos. O estado `LIVRE` significa que a análise válida não encontrou uma possível obstrução. Avaliar a acessibilidade física ou uma infração de trânsito exige outras informações.
 
-O programa analisa fotos localmente, sem reconhecimento facial, leitura de placas ou identificação individual. A aplicação só grava uma saída anotada quando solicitada. Use imagens próprias, autorizadas ou adequadamente licenciadas e anonimize dados pessoais antes de publicar exemplos. Uma foto pode conter dados pessoais mesmo quando o software só detecta objetos. As obrigações aplicáveis dependem do contexto, conforme a [Lei Geral de Proteção de Dados Pessoais](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm).
+O programa analisa fotos e vídeos localmente, sem reconhecimento facial, leitura de placas ou identificação individual. A aplicação só grava uma saída anotada quando solicitada. Use mídia própria, autorizada ou adequadamente licenciada e anonimize dados pessoais antes de publicar exemplos. Fotos, vídeos e áudio podem conter dados pessoais mesmo quando o software só detecta objetos. As obrigações aplicáveis dependem do contexto. [Lei Geral de Proteção de Dados Pessoais](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm)
 
 ## Acompanhe o desenvolvimento
 
