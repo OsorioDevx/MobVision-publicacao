@@ -4,9 +4,11 @@ import br.com.mobvision.application.ResultadoAnalise;
 import br.com.mobvision.domain.CriteriosObstrucao;
 import br.com.mobvision.domain.Retangulo;
 import br.com.mobvision.infrastructure.AnaliseComYolo;
+import br.com.mobvision.infrastructure.AnaliseVideo;
 import br.com.mobvision.infrastructure.AnotadorOpenCv;
 import br.com.mobvision.infrastructure.ImagemOpenCv;
 import javafx.application.Application;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -44,24 +46,31 @@ import java.io.IOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 public final class SeletorRegiao extends Application {
     private static final PseudoClass ERRO = PseudoClass.getPseudoClass("erro");
+    private static final List<String> EXTENSOES_VIDEO = List.of(".mp4", ".mov", ".mkv", ".avi", ".webm");
 
     private final TextField x = new TextField();
     private final TextField y = new TextField();
     private final TextField largura = new TextField();
     private final TextField altura = new TextField();
     private final TextField argumento = new TextField();
-    private final Label arquivo = new Label("Nenhuma imagem aberta");
+    private final Label arquivo = new Label("Nenhum arquivo aberto");
     private final Label dimensoes = new Label();
     private final Label mensagem = new Label();
-    private final Label convite = new Label("Abra uma foto para marcar a rampa");
+    private final Label convite = new Label("Abra uma foto ou um vídeo para marcar a rampa");
     private final PainelResultado painelResultado = new PainelResultado();
-    private final BooleanProperty fotoAberta = new SimpleBooleanProperty();
+    private final BooleanProperty midiaAberta = new SimpleBooleanProperty();
+    private final BooleanProperty videoAberto = new SimpleBooleanProperty();
     private final BooleanProperty ocupado = new SimpleBooleanProperty();
+    private final Button cancelarVideo = new Button("Cancelar análise");
+    private final AtomicBoolean cancelamento = new AtomicBoolean();
     private final ObjectProperty<ResultadoAnalise> resultadoExportavel = new SimpleObjectProperty<>();
     private final PainelSelecao painel = new PainelSelecao(regiao -> {
         atualizarSelecao(regiao);
@@ -70,6 +79,7 @@ public final class SeletorRegiao extends Application {
 
     private Path caminhoAtual;
     private ImagemOpenCv imagemAtual;
+    private WritableImage previaAtual;
     private Retangulo regiaoAtual;
 
     @Override
@@ -78,13 +88,17 @@ public final class SeletorRegiao extends Application {
         abrir.setId("abrir-imagem");
         abrir.setOnAction(evento -> escolherImagem(janela));
         abrir.disableProperty().bind(ocupado);
+        Button abrirVideo = new Button("Abrir vídeo…");
+        abrirVideo.setId("abrir-video");
+        abrirVideo.setOnAction(evento -> escolherVideo(janela));
+        abrirVideo.disableProperty().bind(ocupado);
         Region espacoCabecalho = new Region();
         HBox.setHgrow(espacoCabecalho, Priority.ALWAYS);
         Label nome = new Label("MobVision");
         nome.getStyleClass().add("marca");
         Label tarefa = new Label("Análise de acessibilidade urbana");
         tarefa.getStyleClass().add("tarefa");
-        HBox cabecalho = new HBox(20, new VBox(2, nome, tarefa), espacoCabecalho, abrir);
+        HBox cabecalho = new HBox(12, new VBox(2, nome, tarefa), espacoCabecalho, abrir, abrirVideo);
         cabecalho.getStyleClass().add("cabecalho");
         cabecalho.setAlignment(Pos.CENTER_LEFT);
 
@@ -111,7 +125,7 @@ public final class SeletorRegiao extends Application {
         Scene cena = new Scene(raiz, 1160, 720);
         cena.getStylesheets().add(SeletorRegiao.class.getResource("seletor.css").toExternalForm());
         cena.getAccelerators().put(new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN), abrir::fire);
-        janela.setTitle("MobVision · Análise de imagem");
+        janela.setTitle("MobVision · Análise de mídia local");
         janela.setMinWidth(820);
         janela.setMinHeight(560);
         janela.setScene(cena);
@@ -120,19 +134,28 @@ public final class SeletorRegiao extends Application {
         List<String> argumentosIniciais = getParameters().getRaw();
         if (argumentosIniciais.size() == 1) {
             try {
-                abrirImagem(Path.of(argumentosIniciais.getFirst()));
+                Path caminho = Path.of(argumentosIniciais.getFirst());
+                String nomeArquivo = caminho.toString().toLowerCase(Locale.ROOT);
+                if (EXTENSOES_VIDEO.stream().anyMatch(nomeArquivo::endsWith)) {
+                    abrirVideo(caminho);
+                } else {
+                    abrirImagem(caminho);
+                }
             } catch (InvalidPathException falha) {
-                informar("O caminho informado para a imagem é inválido.", true);
+                informar("O caminho informado é inválido.", true);
             }
         } else if (!argumentosIniciais.isEmpty()) {
-            informar("Informe apenas um caminho de imagem ou use Abrir imagem.", true);
+            informar("Informe apenas um caminho de imagem ou vídeo.", true);
         }
     }
 
     private ScrollPane criarControles(Stage janela) {
         Label titulo = new Label("Região monitorada");
         titulo.getStyleClass().add("titulo-painel");
-        Label orientacao = new Label("Arraste na foto ou informe as coordenadas em pixels.");
+        Label orientacao = new Label();
+        orientacao.textProperty().bind(Bindings.when(videoAberto)
+                .then("Marque a rampa no quadro inicial. Use vídeos com câmera fixa.")
+                .otherwise("Arraste na foto ou informe as coordenadas em pixels."));
         orientacao.setWrapText(true);
         orientacao.getStyleClass().add("orientacao");
 
@@ -164,6 +187,16 @@ public final class SeletorRegiao extends Application {
         analisar.getStyleClass().add("acao-principal");
         analisar.setMaxWidth(Double.MAX_VALUE);
         analisar.setOnAction(evento -> analisarRegiao());
+        analisar.textProperty().bind(Bindings.when(videoAberto).then("Analisar vídeo").otherwise("Analisar região"));
+
+        cancelarVideo.setId("cancelar-video");
+        cancelarVideo.setVisible(false);
+        cancelarVideo.managedProperty().bind(cancelarVideo.visibleProperty());
+        cancelarVideo.setOnAction(evento -> {
+            cancelamento.set(true);
+            cancelarVideo.setDisable(true);
+            informar("Cancelando análise…", false);
+        });
 
         Button salvar = new Button("Salvar imagem anotada…");
         salvar.setId("salvar-imagem-anotada");
@@ -183,9 +216,11 @@ public final class SeletorRegiao extends Application {
         copiar.setMaxWidth(Double.MAX_VALUE);
         copiar.setOnAction(evento -> copiarArgumento());
         VBox controles = new VBox(12, campos, new HBox(8, aplicar, limpar), analisar);
-        controles.disableProperty().bind(fotoAberta.not().or(ocupado));
+        controles.disableProperty().bind(midiaAberta.not().or(ocupado));
         VBox exportacao = new VBox(6, rotulo, argumento, copiar);
         exportacao.disableProperty().bind(controles.disableProperty());
+        exportacao.visibleProperty().bind(videoAberto.not());
+        exportacao.managedProperty().bind(exportacao.visibleProperty());
 
         mensagem.setId("mensagem");
         mensagem.setWrapText(true);
@@ -198,7 +233,8 @@ public final class SeletorRegiao extends Application {
         linhaMensagem.setAlignment(Pos.CENTER_LEFT);
         linhaMensagem.visibleProperty().bind(mensagem.textProperty().isNotEmpty());
         linhaMensagem.managedProperty().bind(linhaMensagem.visibleProperty());
-        VBox lateral = new VBox(14, titulo, orientacao, controles, linhaMensagem, painelResultado, salvar, exportacao);
+        VBox lateral = new VBox(14, titulo, orientacao, controles, linhaMensagem, cancelarVideo,
+                painelResultado, salvar, exportacao);
         lateral.getStyleClass().add("lateral");
         ScrollPane rolagem = new ScrollPane(lateral);
         rolagem.getStyleClass().add("lateral-rolavel");
@@ -245,27 +281,41 @@ public final class SeletorRegiao extends Application {
         }
     }
 
+    private void escolherVideo(Stage janela) {
+        FileChooser dialogo = new FileChooser();
+        dialogo.setTitle("Abrir vídeo local");
+        dialogo.getExtensionFilters().add(new FileChooser.ExtensionFilter("Vídeos", EXTENSOES_VIDEO.stream()
+                .map(sufixo -> "*" + sufixo).toList()));
+        usarPastaDaFoto(dialogo);
+        File escolhido = dialogo.showOpenDialog(janela);
+        if (escolhido != null) {
+            abrirVideo(escolhido.toPath());
+        }
+    }
+
+    private void abrirVideo(Path caminho) {
+        Task<AnaliseVideo.Quadro> tarefa = new Task<>() {
+            @Override
+            protected AnaliseVideo.Quadro call() throws IOException, InterruptedException {
+                return AnaliseVideo.previa(caminho);
+            }
+        };
+        executarTarefa(tarefa, "Lendo o primeiro quadro…", quadro -> {
+            WritableImage previa = carregarPixels(quadro.largura(), quadro.altura(), quadro.pixelsBgra());
+            fecharImagem();
+            mostrarMidia(caminho, previa, true);
+        }, falha -> informar(detalhe(falha), true));
+    }
+
     private void abrirImagem(Path caminho) {
         ImagemOpenCv original = null;
         try {
             original = ImagemOpenCv.abrir(caminho);
-            int larguraFoto = original.largura();
-            int alturaFoto = original.altura();
-            WritableImage previa = new WritableImage(larguraFoto, alturaFoto);
-            previa.getPixelWriter().setPixels(0, 0, larguraFoto, alturaFoto, PixelFormat.getByteBgraInstance(),
-                    original.copiarPixelsBgra(), 0, larguraFoto * 4);
-
+            WritableImage previa = carregarPixels(original.largura(), original.altura(), original.copiarPixelsBgra());
             fecharImagem();
             imagemAtual = original;
             original = null;
-            caminhoAtual = caminho;
-            painel.mostrar(previa);
-            arquivo.setText(caminho.getFileName().toString());
-            dimensoes.setText(larguraFoto + " × " + alturaFoto + " px");
-            convite.setVisible(false);
-            fotoAberta.set(true);
-            atualizarSelecao(null);
-            informar("", false);
+            mostrarMidia(caminho, previa, false);
         } catch (IOException | RuntimeException | LinkageError falha) {
             String detalhe = falha.getMessage();
             informar(detalhe == null ? "Não foi possível abrir a imagem." : detalhe, true);
@@ -276,12 +326,33 @@ public final class SeletorRegiao extends Application {
         }
     }
 
+    private static WritableImage carregarPixels(int largura, int altura, byte[] pixelsBgra) {
+        WritableImage previa = new WritableImage(largura, altura);
+        previa.getPixelWriter().setPixels(0, 0, largura, altura, PixelFormat.getByteBgraInstance(),
+                pixelsBgra, 0, largura * 4);
+        return previa;
+    }
+
+    private void mostrarMidia(Path caminho, WritableImage previa, boolean video) {
+        caminhoAtual = caminho;
+        previaAtual = previa;
+        videoAberto.set(video);
+        limparResultado();
+        painel.mostrar(previa);
+        arquivo.setText(caminho.getFileName().toString());
+        dimensoes.setText((int) previa.getWidth() + " × " + (int) previa.getHeight() + " px");
+        convite.setVisible(false);
+        midiaAberta.set(true);
+        atualizarSelecao(null);
+        informar("", false);
+    }
+
     private boolean aplicarCampos() {
         try {
             Retangulo regiao = new Retangulo(Integer.parseInt(x.getText().strip()), Integer.parseInt(y.getText().strip()),
                     Integer.parseInt(largura.getText().strip()), Integer.parseInt(altura.getText().strip()));
-            if (!regiao.cabeNaImagem(imagemAtual.largura(), imagemAtual.altura())) {
-                informar("A região precisa caber na imagem.", true);
+            if (!regiao.cabeNaImagem((int) previaAtual.getWidth(), (int) previaAtual.getHeight())) {
+                informar("A região precisa caber no quadro exibido.", true);
                 return false;
             }
             atualizarSelecao(regiao);
@@ -318,6 +389,10 @@ public final class SeletorRegiao extends Application {
         }
 
         limparResultado();
+        if (videoAberto.get()) {
+            analisarVideo();
+            return;
+        }
         ImagemOpenCv copia;
         try {
             copia = imagemAtual.copiar();
@@ -342,6 +417,45 @@ public final class SeletorRegiao extends Application {
                 resultadoExportavel.set(resultado);
             }
         }, falha -> painelResultado.mostrarFalha(detalhe(falha)));
+    }
+
+    private void analisarVideo() {
+        Path caminho = caminhoAtual;
+        Retangulo regiao = regiaoAtual;
+        int larguraQuadro = (int) previaAtual.getWidth();
+        int alturaQuadro = (int) previaAtual.getHeight();
+        cancelamento.set(false);
+        cancelarVideo.setDisable(false);
+        cancelarVideo.setVisible(true);
+
+        Task<AnaliseVideo.Resultado> tarefa = new Task<>() {
+            @Override
+            protected AnaliseVideo.Resultado call() throws IOException, InterruptedException {
+                return AnaliseVideo.analisar(caminho, AnaliseComYolo.MODELO_PADRAO, regiao,
+                        larguraQuadro, alturaQuadro, cancelamento::get,
+                        total -> updateMessage("Quadros analisados: " + total));
+            }
+        };
+        tarefa.messageProperty().addListener((observavel, anterior, atual) -> {
+            if (ocupado.get() && !cancelamento.get()) {
+                informar(atual, false);
+            }
+        });
+        executarTarefa(tarefa, "Analisando vídeo…", resultado -> {
+            cancelarVideo.setVisible(false);
+            var quadro = resultado.quadroExibido();
+            painel.mostrar(carregarPixels(quadro.largura(), quadro.altura(), quadro.pixelsBgra()));
+            painel.selecionar(regiao);
+            painel.mostrarResultado(resultado.analiseExibida());
+            painelResultado.mostrarVideo(resultado);
+        }, falha -> {
+            cancelarVideo.setVisible(false);
+            if (falha instanceof CancellationException) {
+                informar(detalhe(falha), false);
+            } else {
+                painelResultado.mostrarFalha(detalhe(falha));
+            }
+        });
     }
 
     private void salvarImagemAnotada(Stage janela) {
@@ -406,12 +520,18 @@ public final class SeletorRegiao extends Application {
         resultadoExportavel.set(null);
         if (painelResultado.isVisible()) {
             painelResultado.setVisible(false);
-            painel.mostrarResultado(null);
+            if (videoAberto.get()) {
+                painel.mostrar(previaAtual);
+                painel.selecionar(regiaoAtual);
+            } else {
+                painel.mostrarResultado(null);
+            }
         }
     }
 
     @Override
     public void stop() {
+        cancelamento.set(true);
         fecharImagem();
     }
 

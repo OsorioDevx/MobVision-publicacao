@@ -50,6 +50,12 @@ O núcleo valida as dimensões recebidas e os limites da região antes da detec�
 
 O programa só grava uma imagem anotada após uma análise válida e mediante solicitação. No terminal, a solicitação usa `--saida`. Na janela, exige clicar em **Salvar imagem anotada…** e confirmar o destino. A cópia usa um caminho novo, mantém as dimensões da imagem decodificada e identifica a região e os objetos com rótulos. Uma falha na gravação preserva o resultado da análise. Pelo terminal, a falha tem código de saída `3`.
 
+## RN09 — Análise por amostragem de vídeo
+
+Para um vídeo local, a região escolhida no quadro inicial é aplicada aos demais quadros amostrados. A análise usa um quadro por segundo e mantém os critérios padrão das fotos. A posição da rampa deve permanecer estável no enquadramento durante o trecho analisado.
+
+O vídeo é sinalizado como `POSSIVEL_OBSTRUCAO` quando pelo menos uma amostra atende aos critérios. `LIVRE` exige uma leitura completa das amostras sem candidatos. Falha de decodificação, mudança nas dimensões dos quadros ou falha de inferência encerram a análise com `INDETERMINADO`. Um cancelamento é apresentado como tal. Eventos entre amostras podem passar despercebidos.
+
 ## Exemplos para a implementação
 
 | Cenário com os limites padrão | Resultado esperado |
@@ -67,3 +73,4 @@ O programa só grava uma imagem anotada após uma análise válida e mediante so
 - 17/12/2026 · O núcleo implementa a cobertura e os filtros. Os testes simulam falhas de detecção e verificam o comportamento ao configurar cobertura mínima zero.
 - 17/12/2026 · O adaptador YOLO11n começa a fornecer detecções em pixels da imagem original. A regra de cobertura usa as caixas remapeadas e recortadas nos limites da foto.
 - 17/12/2026 · O terminal passa a aceitar a região em pixels, a mostrar os estados da análise e a gravar anotações sob solicitação.
+- 18/12/2026 · A análise de vídeo local foi adicionada com amostragem de um quadro por segundo e região fixa.

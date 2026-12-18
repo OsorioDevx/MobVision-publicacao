@@ -2,6 +2,7 @@ package br.com.mobvision.visual;
 
 import br.com.mobvision.application.ResultadoAnalise;
 import br.com.mobvision.domain.Deteccao;
+import br.com.mobvision.infrastructure.AnaliseVideo;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -33,6 +34,17 @@ final class PainelResultado extends VBox {
             return;
         }
 
+        mostrarEstado(resultado.estado(), descreverQuadro(resultado));
+    }
+
+    void mostrarVideo(AnaliseVideo.Resultado video) {
+        var quadro = video.analiseExibida();
+        String resumo = "Quadros analisados: %d%nQuadros sinalizados: %d%nQuadro exibido: %d s%n"
+                .formatted(video.analisados(), video.sinalizados(), video.segundoExibido());
+        mostrarEstado(quadro.estado(), resumo + descreverQuadro(quadro));
+    }
+
+    private static String descreverQuadro(ResultadoAnalise resultado) {
         var categorias = resultado.deteccoes().stream().collect(
                 Collectors.groupingBy(Deteccao::categoria, TreeMap::new, Collectors.counting()));
         StringBuilder texto = new StringBuilder("Detecções: ").append(resultado.deteccoes().size());
@@ -47,9 +59,9 @@ final class PainelResultado extends VBox {
                     obstrucao.deteccao().categoria(), obstrucao.deteccao().confianca() * 100, obstrucao.cobertura() * 100));
         }
         if (resultado.obstrucoes().isEmpty()) {
-            texto.append("\nNenhuma possível obstrução identificada na foto.");
+            texto.append("\nNenhuma possível obstrução identificada no quadro.");
         }
-        mostrarEstado(resultado.estado(), texto.toString());
+        return texto.toString();
     }
 
     void mostrarFalha(String motivo) {

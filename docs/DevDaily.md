@@ -68,3 +68,10 @@
 - O botão **Salvar imagem anotada…** passou a aparecer após uma análise válida. Confirmar um destino inicia a gravação em segundo plano com o resultado que já estava na janela. A ação é removida quando a região é editada.
 - Com Winooski, a análise retornou `LIVRE` e apresentou dois carros fora da região. A análise e o cancelamento do diálogo deixaram o diretório sem uma nova imagem. Após confirmar a gravação, a janela gerou um PNG de 1360 × 1024 px idêntico ao exportado pelo terminal. O JPEG da janela coincidiu com a imagem anotada do README. A foto de entrada permaneceu intacta.
 - `mvn test` passou com 47 casos unitários. `mvn -Pmodelo-real verify` passou com três testes de integração em CPU, incluindo a verificação das dimensões, da marcação da região e da proteção contra sobrescrita.
+
+## 18/12/2026 Etapa 6 · Análise de vídeo local
+
+- O OpenCV do projeto reportou ausência dos módulos FFmpeg e GStreamer no binário Linux. A leitura dos vídeos passou a usar o executável FFmpeg em um processo separado, com os quadros transmitidos em memória.
+- O JavaFX passou a abrir um vídeo local, mostrar o quadro inicial, aplicar a região escolhida às amostras e mostrar o progresso. Uma única sessão ONNX é usada por vídeo. Uma segunda execução pôde ser cancelada pela janela, que liberou os controles ao encerrar.
+- O clipe de 18,885 s e 1920 × 1080 px foi validado com FFmpeg 6.1.1. Na região `(690, 660, 435, 330)`, o JavaFX e o teste de integração analisaram 19 quadros e sinalizaram 15. O primeiro foi aos 3 s, com a caixa do próprio ônibus cobrindo 88,48% da região. O vídeo mostra a operação da rampa de embarque e a sinalização descreve a sobreposição na imagem. [Vídeo de Evan0512 no Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Exposed_SF_MUNI_bus_wheelchair_ramp_going_in.webm) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- O build passou com 47 testes unitários e cinco de integração, incluindo a análise do vídeo e o cancelamento entre amostras. O arquivo de vídeo ficou fora do Git.

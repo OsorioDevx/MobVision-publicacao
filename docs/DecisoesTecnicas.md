@@ -101,3 +101,13 @@
 **Decisão.** Após uma análise válida, a janela oferece **Salvar imagem anotada…**. O `FileChooser` pede o destino e uma tarefa em segundo plano só é iniciada depois da confirmação. A tarefa recebe uma cópia da foto, a região e o resultado já calculado. Ela chama o mesmo `AnotadorOpenCv` do terminal, que escreve em PNG ou JPEG em um caminho novo. [JavaFX FileChooser](https://openjfx.io/javadoc/21/javafx.graphics/javafx/stage/FileChooser.html#showSaveDialog(javafx.stage.Window))
 
 **Vantagens e limites.** O arquivo usa a resolução da foto e as detecções da análise concluída. Editar a região remove a opção de salvar até a próxima análise. Se a escrita falhar, a janela informa o problema e mantém a análise disponível para uma nova tentativa.
+
+## 11 — Análise de vídeo local por amostragem
+
+**Problema.** Precisamos aplicar a região nos pixels de vários quadros. O binário OpenCV já usado pelo projeto foi compilado sem FFmpeg e GStreamer, o que limita a leitura de formatos comuns por `VideoCapture`.
+
+**Alternativas.** Trocar o binário OpenCV, adicionar outra biblioteca com decodificadores nativos ou chamar o FFmpeg do sistema. Também consideramos inferência em todos os quadros ou em intervalos regulares.
+
+**Decisão.** Usar o executável FFmpeg do sistema e receber os quadros pela saída padrão em memória. `AnaliseVideo` reusa uma sessão ONNX do início ao fim, com uma amostra por segundo. O primeiro quadro serve de prévia. Ao concluir, a janela exibe o primeiro quadro sinalizado ou, se todos estiverem livres, o quadro inicial. A análise roda em segundo plano e pode ser cancelada entre amostras. [Documentação do FFmpeg](https://ffmpeg.org/ffmpeg.html) · [Filtro de amostragem](https://ffmpeg.org/ffmpeg-filters.html#fps)
+
+**Vantagens e limites.** A leitura de vídeo não adiciona dependências Maven nem gera arquivos de quadros. O FFmpeg é instalado separadamente e sua licença depende da compilação distribuída. A região permanece fixa, então movimentos da câmera ou da rampa podem alterar o que o retângulo representa. Uma amostra por segundo reduz o número de inferências e pode perder eventos breves. [Licenciamento do FFmpeg](https://ffmpeg.org/legal.html)

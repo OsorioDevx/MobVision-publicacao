@@ -4,7 +4,7 @@
 
 Uma rampa ajuda a tornar a cidade mais acessível. Um veículo parado sobre ela pode interromper o caminho. O MobVision nasce para explorar como a visão computacional pode sinalizar esse tipo de situação em uma foto.
 
-**Prova de conceito em Java 21** · Análise local de fotos pelo terminal, com YOLO11n em CPU e imagem anotada sob solicitação.
+**Prova de conceito em Java 21** · Análise local de fotos e vídeos no JavaFX com YOLO11n em CPU. Fotos também podem ser analisadas pelo terminal.
 
 ## Uma análise em uma rampa real
 
@@ -23,11 +23,13 @@ O OpenCV prepara a foto e o ONNX Runtime executa o YOLO11n na CPU. O adaptador c
 ```mermaid
 flowchart LR
     Foto[Foto] --> OpenCV[OpenCV prepara a imagem]
+    Video[Vídeo local] --> FFmpeg[FFmpeg fornece um quadro por segundo]
+    FFmpeg --> OpenCV
     OpenCV --> YOLO[ONNX Runtime executa o YOLO]
     YOLO --> Java[Java avalia as detecções]
     Rampa[Região da rampa] --> Java
-    Java --> Terminal[Resultado no terminal]
-    Java --> Imagem[Imagem anotada sob solicitação]
+    Java --> Terminal[Resultado no terminal ou no JavaFX]
+    Java --> Imagem[Foto anotada sob solicitação]
 ```
 
 ## Como reproduzir a demonstração
@@ -69,6 +71,28 @@ Para guardar o resultado visual, clique em **Salvar imagem anotada…** depois d
 
 Na foto de Winooski, preencha `215`, `192`, `1000` e `325` para reproduzir exatamente o retângulo da demonstração. O resultado esperado é `LIVRE`, com duas detecções de carro fora da região. **Copiar --regiao** continua disponível para usar a mesma seleção no terminal.
 
+## Como analisar um vídeo local
+
+Com o modelo em `models/yolo11n.onnx` e `ffmpeg` no `PATH`, use **Abrir vídeo…** no JavaFX. A janela aceita MP4, MOV, MKV, AVI e WebM com codecs disponíveis no FFmpeg. No Linux Mint, o FFmpeg está disponível pelo pacote `ffmpeg` (`sudo apt install ffmpeg`).
+
+1. Marque a rampa no primeiro quadro por arraste ou pelos campos em pixels. Use uma gravação em que a câmera e a rampa mantenham a mesma posição.
+2. Clique em **Analisar vídeo**. O programa analisa um quadro por segundo, a partir de 0 s. O botão **Cancelar análise** interrompe o trabalho entre amostras.
+3. A janela mostra quantos quadros foram analisados e sinalizados. Ela exibe o primeiro quadro sinalizado ou o primeiro quadro analisado quando nenhum atende aos critérios.
+
+O vídeo é lido localmente, e os quadros usados na análise ficam em memória. Uma obstrução breve pode ocorrer entre duas amostras. Os resultados usam a sobreposição em 2D nos quadros amostrados.
+
+Para reproduzir a validação, baixe o vídeo de uma rampa de embarque da Muni em São Francisco e abra o clipe. [Vídeo de Evan0512 no Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Exposed_SF_MUNI_bus_wheelchair_ramp_going_in.webm) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+```bash
+mkdir -p target/integracao
+curl --fail --location --user-agent 'MobVision educational video validation/1.0' \
+  --output target/integracao/rampa-onibus.webm \
+  https://upload.wikimedia.org/wikipedia/commons/5/5f/Exposed_SF_MUNI_bus_wheelchair_ramp_going_in.webm
+mvn javafx:run -Djavafx.args=target/integracao/rampa-onibus.webm
+```
+
+Com a região `690,660,435,330`, o clipe de 18,885 s teve 19 quadros analisados e 15 sinalizados. A primeira sinalização foi em 3 s. Nesse clipe, o próprio ônibus opera a rampa, um exemplo de como a caixa de um veículo pode cobrir a região sem comprovar uma obstrução física.
+
 ## Como rodar os testes
 
 `mvn test` executa os 47 casos unitários de geometria, análise, terminal, interpretação das detecções e conversão da seleção visual para pixels. Os testes usam dados simulados e rodam sem abrir uma janela, carregar uma foto ou executar o modelo. No IntelliJ IDEA, abra o `pom.xml` como projeto Maven e selecione o JDK 21 como SDK do projeto e do executor Maven.
@@ -82,6 +106,8 @@ curl --fail --location --user-agent 'MobVision educational image validation/1.0'
   https://upload.wikimedia.org/wikipedia/commons/3/37/Moving_Bus_on_the_Road.jpg
 mvn -Pmodelo-real verify
 ```
+
+Com o vídeo baixado e o FFmpeg disponível, rode `mvn -Pmodelo-real -Dmobvision.video=target/integracao/rampa-onibus.webm verify` para incluir os testes de vídeo real.
 
 ## Privacidade e limites
 
@@ -98,6 +124,6 @@ A comparação só faz sentido depois que as caixas voltam para a escala da foto
 - [Diário de desenvolvimento](docs/DevDaily.md)
 - [Modelo e exportação ONNX](models/README.md)
 
-O fluxo de fotos estáticas já pode ser reproduzido com o exemplo acima. O processamento de vídeo fica para uma próxima evolução.
+Os exemplos acima reproduzem a análise de uma foto e de um vídeo local com o mesmo modelo.
 
 Projeto de [OsorioDevx](https://github.com/OsorioDevx). A licença do código do MobVision será definida antes da publicação pública. O modelo tem licenciamento próprio, descrito no [guia de exportação](models/README.md).

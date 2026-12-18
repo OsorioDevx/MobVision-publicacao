@@ -2,6 +2,7 @@ package br.com.mobvision.infrastructure;
 
 import nu.pattern.OpenCV;
 import org.opencv.core.Mat;
+import org.opencv.core.MatOfByte;
 import org.opencv.imgcodecs.Imgcodecs;
 import org.opencv.imgproc.Imgproc;
 
@@ -32,6 +33,21 @@ public final class ImagemOpenCv implements AutoCloseable {
 
     public int largura() {
         return pixels.cols();
+    }
+
+    static ImagemOpenCv decodificarQuadro(byte[] bmp) throws IOException {
+        OpenCV.loadLocally();
+        MatOfByte codificado = new MatOfByte(bmp);
+        try {
+            Mat pixels = Imgcodecs.imdecode(codificado, Imgcodecs.IMREAD_COLOR);
+            if (pixels.empty()) {
+                pixels.release();
+                throw new IOException("Não foi possível decodificar um quadro do vídeo.");
+            }
+            return new ImagemOpenCv(pixels);
+        } finally {
+            codificado.release();
+        }
     }
 
     public int altura() {
