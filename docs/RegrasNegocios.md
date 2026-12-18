@@ -48,7 +48,7 @@ Imagem inválida, região fora dos limites, modelo indisponível e falha de infe
 
 O núcleo valida as dimensões recebidas e os limites da região antes da detecção. Dimensões não positivas do retângulo são rejeitadas ao construí-lo. A infraestrutura sinaliza erros ao abrir uma imagem ou um modelo e rejeita tensores incompatíveis. Uma falha na análise é exibida como `INDETERMINADO`. Pelo terminal, esse estado tem código de saída `2`.
 
-O programa só grava uma imagem anotada quando a análise é válida e `--saida` é informado. A cópia mantém as dimensões da imagem decodificada e usa rótulos para identificar a região e os objetos. Se a gravação falhar, o terminal mantém o resultado da análise e informa o erro de saída com código `3`.
+O programa só grava uma imagem anotada após uma análise válida e mediante solicitação. No terminal, a solicitação usa `--saida`. Na janela, exige clicar em **Salvar imagem anotada…** e confirmar o destino. A cópia usa um caminho novo, mantém as dimensões da imagem decodificada e identifica a região e os objetos com rótulos. Uma falha na gravação preserva o resultado da análise. Pelo terminal, a falha tem código de saída `3`.
 
 ## Exemplos para a implementação
 

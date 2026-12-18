@@ -91,3 +91,13 @@
 **Decisão.** A classe `AnaliseComYolo` liga o detector ao núcleo e atende ao terminal e à janela. A janela captura o retângulo e uma cópia da imagem decodificada em memória no clique de análise. `Task` roda esse trabalho em segundo plano e entrega o resultado para a janela. Enquanto a tarefa está ativa, os controles de edição ficam indisponíveis e a janela mostra progresso. Uma mudança posterior de foto ou das coordenadas limpa o resultado exibido. [JavaFX Task](https://openjfx.io/javadoc/21/javafx.graphics/javafx/concurrent/Task.html)
 
 **Vantagens e limites.** O fluxo reutiliza as regras existentes e a cópia garante que os pixels analisados correspondam à prévia, mesmo se o arquivo mudar em disco. A cópia é liberada pela tarefa ao terminar. A janela usa o modelo e os critérios padrão, enquanto o terminal oferece parâmetros para configurações diferentes.
+
+## 10 — Gravação da imagem anotada pela janela
+
+**Problema.** A pessoa precisa guardar o resultado visual quando quiser, preservando a foto aberta e as dimensões originais.
+
+**Alternativas.** Fazer uma captura da prévia ou usar o anotador que já gera o arquivo pelo terminal.
+
+**Decisão.** Após uma análise válida, a janela oferece **Salvar imagem anotada…**. O `FileChooser` pede o destino e uma tarefa em segundo plano só é iniciada depois da confirmação. A tarefa recebe uma cópia da foto, a região e o resultado já calculado. Ela chama o mesmo `AnotadorOpenCv` do terminal, que escreve em PNG ou JPEG em um caminho novo. [JavaFX FileChooser](https://openjfx.io/javadoc/21/javafx.graphics/javafx/stage/FileChooser.html#showSaveDialog(javafx.stage.Window))
+
+**Vantagens e limites.** O arquivo usa a resolução da foto e as detecções da análise concluída. Editar a região remove a opção de salvar até a próxima análise. Se a escrita falhar, a janela informa o problema e mantém a análise disponível para uma nova tentativa.

@@ -65,13 +65,15 @@ Use `mvn javafx:run` para escolher outro arquivo pelo botão **Abrir imagem**. A
 
 Depois de selecionar a região, clique em **Analisar região**. A janela usa `models/yolo11n.onnx`, com os limites experimentais de 50% de confiança e 20% de cobertura. O resultado e as caixas aparecem na própria janela. Os contornos tracejados destacam as possíveis obstruções, que também aparecem no resumo com confiança e cobertura.
 
+Para guardar o resultado visual, clique em **Salvar imagem anotada…** depois de uma análise válida e confirme um novo caminho. Use `.png`, `.jpg` ou `.jpeg`. O arquivo mantém as dimensões da foto e inclui a região e os rótulos das detecções. Cancelar o diálogo deixa a imagem apenas na janela.
+
 Na foto de Winooski, preencha `215`, `192`, `1000` e `325` para reproduzir exatamente o retângulo da demonstração. O resultado esperado é `LIVRE`, com duas detecções de carro fora da região. **Copiar --regiao** continua disponível para usar a mesma seleção no terminal.
 
 ## Como rodar os testes
 
 `mvn test` executa os 47 casos unitários de geometria, análise, terminal, interpretação das detecções e conversão da seleção visual para pixels. Os testes usam dados simulados e rodam sem abrir uma janela, carregar uma foto ou executar o modelo. No IntelliJ IDEA, abra o `pom.xml` como projeto Maven e selecione o JDK 21 como SDK do projeto e do executor Maven.
 
-O perfil opcional de inferência verifica o estado `LIVRE` sobre uma cópia da foto de Winooski e `POSSIVEL_OBSTRUCAO` na região de teste da foto do ônibus. Para o ônibus, também compara a caixa detectada com uma referência visual em pixels. A foto do ônibus fica em `target/integracao` após o download. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+O perfil opcional de inferência verifica o estado `LIVRE` e a exportação anotada na foto de Winooski. Na foto do ônibus, verifica `POSSIVEL_OBSTRUCAO` e compara a caixa detectada com uma referência visual em pixels. A foto do ônibus fica em `target/integracao` após o download. [Moving Bus on the Road, de Soni Kanago](https://commons.wikimedia.org/wiki/File:Moving_Bus_on_the_Road.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ```bash
 mkdir -p target/integracao

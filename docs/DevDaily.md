@@ -61,3 +61,10 @@
 - No teste gráfico com Winooski, a janela mostrou o progresso e retornou `LIVRE`. As duas caixas de carro ficaram fora da região `(215, 192, 1000, 325)`. O terminal devolveu o mesmo estado com as mesmas coordenadas.
 - Em um diretório de teste sem o ONNX, o JavaFX retornou `INDETERMINADO` e informou o caminho esperado. Com o modelo disponível, uma nova análise na mesma janela voltou a retornar `LIVRE`.
 - `mvn test` passou com 47 casos unitários. `mvn -Pmodelo-real verify` também passou com dois testes de inferência em CPU, incluindo a análise da cópia de Winooski depois de fechar a imagem da qual ela veio.
+
+## 17/12/2026 Etapa 6 · Exportação pela janela
+
+- A análise no JavaFX foi enviada para a `main` do repositório privado no GitHub.
+- O botão **Salvar imagem anotada…** passou a aparecer após uma análise válida. Confirmar um destino inicia a gravação em segundo plano com o resultado que já estava na janela. A ação é removida quando a região é editada.
+- Com Winooski, a análise retornou `LIVRE` e apresentou dois carros fora da região. A análise e o cancelamento do diálogo deixaram o diretório sem uma nova imagem. Após confirmar a gravação, a janela gerou um PNG de 1360 × 1024 px idêntico ao exportado pelo terminal. O JPEG da janela coincidiu com a imagem anotada do README. A foto de entrada permaneceu intacta.
+- `mvn test` passou com 47 casos unitários. `mvn -Pmodelo-real verify` passou com três testes de integração em CPU, incluindo a verificação das dimensões, da marcação da região e da proteção contra sobrescrita.

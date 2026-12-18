@@ -5,14 +5,21 @@ import br.com.mobvision.domain.CriteriosObstrucao;
 import br.com.mobvision.domain.Deteccao;
 import br.com.mobvision.domain.Retangulo;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import javax.imageio.ImageIO;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
 import static br.com.mobvision.application.ResultadoAnalise.Estado.LIVRE;
 import static br.com.mobvision.application.ResultadoAnalise.Estado.POSSIVEL_OBSTRUCAO;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class Yolo11DetectorIT {
@@ -58,6 +65,29 @@ class Yolo11DetectorIT {
             assertEquals(LIVRE, resultado.estado(), resultado::toString);
             assertEquals(List.of("car", "car"), resultado.deteccoes().stream().map(Deteccao::categoria).toList());
             assertTrue(resultado.deteccoes().stream().noneMatch(deteccao -> rampa.areaIntersecao(deteccao.caixa()) > 0));
+        }
+    }
+
+    @Test
+    void exportaWinooskiComARegiaoMarcadaESemSubstituirUmaSaidaExistente(@TempDir Path pasta) throws Exception {
+        Path modelo = Path.of(System.getProperty("mobvision.modelo", AnaliseComYolo.MODELO_PADRAO.toString()));
+        Path destino = pasta.resolve("winooski-anotada.png");
+        Retangulo rampa = new Retangulo(215, 192, 1000, 325);
+
+        try (ImagemOpenCv foto = ImagemOpenCv.abrir(Path.of("examples/input/rampa-winooski.jpg"))) {
+            ResultadoAnalise resultado = AnaliseComYolo.analisar(foto, rampa, modelo, CriteriosObstrucao.padrao());
+            assertEquals(LIVRE, resultado.estado());
+            assertFalse(Files.exists(destino));
+
+            AnotadorOpenCv.salvar(foto, rampa, resultado, destino);
+            var exportada = ImageIO.read(destino.toFile());
+            assertEquals(foto.largura(), exportada.getWidth());
+            assertEquals(foto.altura(), exportada.getHeight());
+            assertEquals(0xFF00E6FF, exportada.getRGB(rampa.x(), 300));
+
+            byte[] conteudo = Files.readAllBytes(destino);
+            assertThrows(IOException.class, () -> AnotadorOpenCv.salvar(foto, rampa, resultado, destino));
+            assertArrayEquals(conteudo, Files.readAllBytes(destino));
         }
     }
 }
