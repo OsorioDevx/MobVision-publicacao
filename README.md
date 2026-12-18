@@ -129,4 +129,4 @@ A comparação só faz sentido depois que as caixas voltam para a escala da foto
 
 Os exemplos acima reproduzem a análise de uma foto e de um vídeo local com o mesmo modelo.
 
-Projeto de [OsorioDevx](https://github.com/OsorioDevx). A licença do código do MobVision será definida antes da publicação pública. O modelo tem licenciamento próprio, descrito no [guia de exportação](models/README.md).
+Projeto de [OsorioDevx](https://github.com/OsorioDevx). O código-fonte do MobVision é licenciado sob a GNU Affero General Public License v3.0 (AGPL-3.0-only). As fotografias, o modelo YOLO11n e as bibliotecas de terceiros seguem seus próprios termos. [Licença do código](LICENSE) · [Licença do modelo e guia de exportação](models/README.md)
